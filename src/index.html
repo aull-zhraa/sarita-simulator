@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171411">
+  <title>Jelajah Pa'ssura'</title>
+</head>
+<body>
+  <canvas class="draw"></canvas>
+
+  <main id="app">
+
+    <section id="cover" class="screen active">
+      <article class="card center">
+        <small>GAME EDUKASI • THREE.JS</small>
+        <h1>JELAJAH<br><em>PA’SSURA’</em></h1>
+        <p>Jelajahi perkampungan Tongkonan dan kenali empat koleksi kain tenun Toraja.</p>
+        <div class="pills">
+          1 PERKAMPUNGAN • 4 KOLEKSI KAIN • 10 TANTANGAN
+        </div>
+        <button id="start">Mulai Jelajah →</button>
+      </article>
+    </section>
+
+    <section id="objectives" class="screen">
+      <article class="card">
+        <small>SEBELUM MEMULAI</small>
+        <h2>Tujuan Pembelajaran</h2>
+        <p>Setelah bermain, pemain diharapkan mampu:</p>
+        <ul>
+          <li>Mengenali tampilan empat koleksi kain tenun.</li>
+          <li>Mengamati warna, pola, dan detail kain tenun.</li>
+          <li>Mempelajari informasi awal tentang kain tenun.</li>
+          <li>Menjawab pertanyaan berdasarkan materi eksplorasi.</li>
+        </ul>
+        <p><b>Kontrol:</b> WASD bergerak • Mouse melihat sekitar • E membuka bingkai kain • Esc melepas kontrol mouse.</p>
+        <button id="toMap">Lanjut →</button>
+      </article>
+    </section>
+
+    <section id="worldmap" class="screen">
+      <article class="card center">
+        <small>WORLD MAP • KAMPUNG TONGKONAN</small>
+        <h2>Rumah Tongkonan</h2>
+        <p>Jelajahi halaman kampung, masuki Tongkonan, lalu temukan empat bingkai koleksi kain di dalamnya.</p>
+
+        <div class="map">
+          ⌂
+          <span>HALAMAN KAMPUNG TONGKONAN</span>
+          <i>01</i>
+          <i>02</i>
+          <i>03</i>
+          <i>04</i>
+        </div>
+
+        <button id="enter">Masuk ke Map 01 →</button>
+      </article>
+    </section>
+
+    <section id="game" class="screen">
+      <header>
+        <b>JELAJAH PA’SSURA’</b>
+        <span><strong id="found">0</strong>/4 koleksi ditemukan</span>
+        <button id="exit">Menu</button>
+      </header>
+
+      <div class="hint">
+        WASD bergerak • Mouse melihat • Masuki Tongkonan, dekati bingkai kain, lalu tekan E
+      </div>
+
+      <div id="interactHint" class="interact-hint">
+        Tekan <b>E</b> untuk melihat koleksi kain
+      </div>
+
+      <div class="cross">+</div>
+      <div class="progress-note" id="progressText">Temukan 4 bingkai kain</div>
+
+      <div id="modal" class="overlay hidden">
+        <article class="card">
+          <button id="close" class="x">×</button>
+
+          <small>GALERI KAIN TENUN</small>
+          <h2 id="mTitle"></h2>
+          <p class="category" id="mCategory"></p>
+
+          <div id="mArt" class="art"></div>
+
+          <h3>Ciri visual</h3>
+          <p id="mVisual"></p>
+
+          <h3>Makna / keterangan budaya</h3>
+          <p id="mMeaning"></p>
+
+          <h3>Tantangan pengamatan</h3>
+          <p id="mTask"></p>
+
+          <div class="fact">
+            <b>Fakta singkat</b>
+            <p id="mFact"></p>
+          </div>
+
+          <p class="source-note">
+            Catatan: foto kain dan keterangan budaya belum dimasukkan.
+            Informasi perlu diverifikasi melalui sumber budaya Toraja.
+          </p>
+
+          <button id="learn">Selesai mengamati koleksi ✓</button>
+        </article>
+      </div>
+    </section>
+
+    <section id="challengeIntro" class="screen">
+      <article class="card center">
+        <small>EKSPLORASI SELESAI</small>
+        <h2>Empat koleksi ditemukan!</h2>
+        <p>Sekarang uji pemahamanmu melalui 10 tantangan.</p>
+        <button id="startQuiz">Mulai Kuis →</button>
+      </article>
+    </section>
+
+    <section id="quiz" class="screen">
+      <article class="card quiz">
+        <small id="counter">SOAL 1 / 10</small>
+        <div class="bar"><div id="bar"></div></div>
+        <h2 id="question"></h2>
+        <div id="answers"></div>
+        <p id="feedback"></p>
+        <button id="next" class="hidden">Soal berikutnya →</button>
+      </article>
+    </section>
+
+    <section id="result" class="screen">
+      <article class="card center">
+        <small>HASIL TANTANGAN</small>
+        <h2 id="resultTitle">Jelajah selesai!</h2>
+        <div class="score" id="score"></div>
+        <p id="resultText"></p>
+        <div class="reward">
+          ✦ PENJELAJAH BUDAYA ✦
+          <small>Reward penyelesaian</small>
+        </div>
+        <button id="reflectionGo">Lanjut ke Refleksi →</button>
+      </article>
+    </section>
+
+    <section id="reflection" class="screen">
+      <article class="card">
+        <small>REFLEKSI PEMBELAJARAN</small>
+        <h2>Apa yang kamu pelajari?</h2>
+
+        <label>Satu hal baru yang kamu pelajari:</label>
+        <textarea id="reflectionText" rows="4"
+          placeholder="Saya baru mengetahui bahwa..."></textarea>
+
+        <label>Seberapa paham kamu?</label>
+        <select id="confidence">
+          <option>Sangat paham</option>
+          <option>Cukup paham</option>
+          <option>Masih perlu belajar</option>
+        </select>
+
+        <button id="finish">Selesaikan →</button>
+      </article>
+    </section>
+
+    <section id="closing" class="screen">
+      <article class="card center">
+        <small>PERJALANAN SELESAI</small>
+        <h1>TERIMA<br><em>KASIH!</em></h1>
+        <p>Warisan budaya akan terus hidup ketika dipelajari, dihargai, dan dikenalkan kepada generasi berikutnya.</p>
+        <p id="summary"></p>
+        <button onclick="location.reload()">Main Lagi ↻</button>
+      </article>
+    </section>
+
+  </main>
+</body>
+</html>
