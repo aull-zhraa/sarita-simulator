@@ -78,9 +78,9 @@ Proyek ini disusun oleh **Sarita Craftworks** — Mata Kuliah Grafika Komputer:
 | Nama Lengkap | NIM | Peran / Kontribusi |
 | :--- | :--- | :--- |
 | **Auliya Azzahra** | `47226011` | *Ketua & Pemrogram* |
-| **Muhammad Izyan Nabeel** | `472260` | *Pemrogram & Create Assets* |
+| **Muhammad Izyan Nabeel** | `47226004` | *Pemrogram & Create Assets* |
 | **Nabila** | `47226015` | *Pengatur Audio & Riset* |
-| **Alyah Ramadhani** | `472260` | *Testing & Kuesioner* |
+| **Alyah Ramadhani** | `47226016` | *Testing & Kuesioner* |
 
 ## 📬 Kontak
 
