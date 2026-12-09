@@ -37,11 +37,10 @@ export const SARITA_MOTIFS = [
     category: 'Motif Figuratif',
     texturePath: 'textures/motifs/tau-tau.png',
     aspectRatio: 0.72,
-    visualDescription:
-      'Menampilkan siluet figur manusia berdiri simetris dengan kepala, badan tegak, serta lengan dan kaki yang digayakan secara geometris.',
-    culturalMeaning:
-      'Dalam tradisi Toraja, Tau-Tau dikenal sebagai patung representasi leluhur. Penjabaran makna filosofis spesifiknya pada ragam hias kain Sarita masih membutuhkan verifikasi sumber pustaka lanjut.',
-    isVerified: false
+    visualDescription: 'Ragam hias yang menggambarkan sosok manusia atau orang-orangan.',
+    culturalMeaning: 'Marante (2018) mencatat motif Tau-Tau banyak ditemukan pada kain Sarita yang dikenal sebagai kain antik dan berkaitan dengan status sosial pemiliknya. Secara budaya, Tau-Tau berhubungan dengan penghormatan kepada orang yang telah meninggal serta kepercayaan terhadap roh leluhur. Aswar (2023) menjelaskan bahwa Tau-Tau menjadi bagian dari simbol budaya dalam upacara Rambu Solo’ dan bersinergi dengan busana serta ornamen untuk menggambarkan struktur dan hierarki masyarakat Toraja.',
+    references: ['Marante (2018)', 'Aswar (2023)'],
+    isVerified: true
   },
   {
     id: 'pa-tedong',
@@ -49,10 +48,9 @@ export const SARITA_MOTIFS = [
     category: 'Motif Fauna',
     texturePath: 'textures/motifs/pa-tedong.png',
     aspectRatio: 0.72,
-    visualDescription:
-      'Menyerupai bagian kepala dan sepasang tanduk kerbau (tedong) yang melengkung simetris ke atas.',
-    culturalMeaning:
-      'Kerbau (tedong) memiliki kedudukan penting dalam kehidupan sosial dan upacara adat Toraja sebagai simbol kemakmuran serta penghormatan adat.',
+    visualDescription: 'Menggambarkan kerbau (tedong), hewan yang memiliki peran penting dalam kehidupan masyarakat Toraja.',
+    culturalMeaning: 'Pa’tedong merupakan simbol kekuatan, kemakmuran, dan kebangsawanan masyarakat Toraja. Kerbau dimanfaatkan untuk membajak karena kekuatannya, digunakan dalam upacara Rambu Solo’ sebagai hewan kurban yang berkaitan dengan penanda status seseorang, dan pada masa dahulu juga digunakan sebagai alat tukar.',
+    references: ['Marante (2018)'],
     isVerified: true
   },
   {
@@ -61,11 +59,10 @@ export const SARITA_MOTIFS = [
     category: 'Motif Flora',
     texturePath: 'textures/motifs/pa-tangke-lumu.png',
     aspectRatio: 0.72,
-    visualDescription:
-      'Berupa garis batang vertikal dengan cabang-cabang melengkung simetris di sisi kiri dan kanan menyerupai tumbuhan lumut atau sulur air.',
-    culturalMeaning:
-      'Menggambarkan tumbuhan lumut yang tumbuh subur di lingkungan alam pegunungan Toraja; makna filosofis terperinci pada kain Sarita membutuhkan verifikasi referensi tertulis.',
-    isVerified: false
+    visualDescription: 'Menggambarkan tanaman lumut yang dapat tumbuh di batu-batu.',
+    culturalMeaning: 'Motif ini menggambarkan cara hidup masyarakat Toraja dalam memenuhi kebutuhan atau mencari makanan. Masyarakat diharapkan mampu mencari makanan dengan cara jujur di mana pun berada, seperti tanaman lumut yang dapat tumbuh di batu-batu. Motif ini juga menjadi harapan agar keluarga hidup harmonis dan saling berhubungan satu sama lain.',
+    references: ['Marante (2018)'],
+    isVerified: true
   },
   {
     id: 'pa-bulu-londong',
@@ -73,11 +70,10 @@ export const SARITA_MOTIFS = [
     category: 'Motif Fauna',
     texturePath: 'textures/motifs/pa-bulu-londong.png',
     aspectRatio: 0.72,
-    visualDescription:
-      'Susunan lengkungan berlapis dan meruncing yang menyerupai helai bulu ekor ayam jantan (londong).',
-    culturalMeaning:
-      'Ayam jantan (londong) dalam budaya Toraja kerap dikaitkan dengan ketangkasan dan kepemimpinan; rujukan makna khusus pada tekstil Sarita dapat disesuaikan dengan sumber terverifikasi.',
-    isVerified: false
+    visualDescription: 'Menggambarkan bulu ayam jantan. Kata bulu berarti bulu, sedangkan londong berarti ayam jantan.',
+    culturalMeaning: 'Motif ini melambangkan kepemimpinan yang arif dan bijaksana, dapat dipercaya, serta selalu menyampaikan kebenaran. Motif ini mengandung harapan agar seseorang berani membela kebenaran dan melindungi pihak yang lemah. Nilai yang tercermin ialah kepemimpinan, keberanian, kejujuran, dan tanggung jawab.',
+    references: ['Marante (2018)', 'Sirande, Arrang, dan Tulaktondok (2024)'],
+    isVerified: true
   },
   {
     id: 'pa-barre-allo',
@@ -85,10 +81,9 @@ export const SARITA_MOTIFS = [
     category: 'Motif Kosmos / Alam',
     texturePath: 'textures/motifs/pa-barre-allo.png',
     aspectRatio: 0.72,
-    visualDescription:
-      'Berbentuk lingkaran pusat matahari (allo) yang dikelilingi garis-garis sinar memancar ke segala arah.',
-    culturalMeaning:
-      'Menggambarkan matahari sebagai sumber terang dan kehidupan dalam kosmologi masyarakat Toraja.',
+    visualDescription: 'Ukiran yang menyerupai matahari yang bersinar terang.',
+    culturalMeaning: 'Matahari dipercaya memberi kehidupan kepada seluruh makhluk penghuni alam semesta. Masyarakat Toraja percaya bahwa sumber kehidupan dan segala sesuatu di dunia berasal dari Puang Matua (Tuhan Yang Maha Esa). Pemilik Tongkonan mempunyai kedudukan yang tertinggi dan mulia.',
+    references: [],
     isVerified: true
   }
 ];

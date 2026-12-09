@@ -1,169 +1,158 @@
-import { INTRODUCTION_CONTENT, SARITA_MOTIFS } from '../config/motifData.js';
-
-const SARITA_QUIZ_QUESTIONS = [
+const QUESTION_BANK = [
   {
-    question: 'Berasal dari daerah manakah tradisi kain Sarita dan rumah adat Tongkonan?',
-    options: [
-      'A. Tana Toraja & Toraja Utara, Sulawesi Selatan',
-      'B. Minangkabau, Sumatera Barat',
-      'C. Dayak Kenyah, Kalimantan Timur',
-      'D. Sasak, Lombok'
-    ],
-    answerIndex: 0
+    type: 'Pilihan Ganda',
+    question: 'Sebuah keluarga menyimpan kain Sarita antik sebagai pusaka. Dalam konteks sosial budaya yang dijelaskan pada materi, kain tersebut juga dapat berkaitan dengan apa?',
+    options: ['Status sosial pemiliknya', 'Penanda musim tanam', 'Peralatan berburu', 'Tanda wilayah perdagangan'],
+    answer: 'Status sosial pemiliknya',
+    explanation: 'Marante (2018) mencatat kain Sarita antik memiliki kaitan dengan status sosial pemiliknya.'
   },
   {
-    question: 'Apa bentuk fisik khas dari kain tradisional Sarita?',
-    options: [
-      'A. Kain berbentuk lingkaran berdiameter dua meter',
-      'B. Kain tenun memanjang dan ramping yang dihiasi ragam hias tradisional',
-      'C. Selendang segitiga berbahan sutra tipis',
-      'D. Sarung kotak-kotak pendek tanpa motif'
-    ],
-    answerIndex: 1
+    type: 'Identifikasi Motif',
+    question: 'Perhatikan tekstur motif berikut. Motif apakah yang menggambarkan kerbau dan berkaitan dengan kekuatan, kemakmuran, serta kebangsawanan?',
+    image: 'textures/motifs/pa-tedong.png',
+    imageAlt: 'Tekstur motif Pa’tedong',
+    options: ["Pa'tedong", "Pa'bulu Londong", "Pa'barre Allo", "Pa'tangke Lumu'"],
+    answer: "Pa'tedong",
+    explanation: 'Pa’tedong menggambarkan kerbau (tedong), yang dimanfaatkan untuk membajak, digunakan dalam Rambu Solo’, dan dahulu juga menjadi alat tukar.'
   },
   {
-    question: 'Motif Pa’tedong pada kain Sarita terinspirasi dari hewan yang sangat dimuliakan masyarakat Toraja, yaitu...',
-    options: [
-      'A. Ayam jantan',
-      'B. Burung enggang',
-      'C. Kerbau (Tedong)',
-      'D. Rusa timor'
-    ],
-    answerIndex: 2
+    type: 'Tebak Makna',
+    question: 'Seseorang diharapkan mencari kebutuhan hidup dengan jujur di mana pun berada, seperti lumut yang dapat tumbuh di batu. Nilai tersebut terdapat pada motif apa?',
+    options: ["Pa'tangke Lumu'", "Tau-Tau", "Pa'tedong", "Pa'barre Allo"],
+    answer: "Pa'tangke Lumu'",
+    explanation: 'Pa’tangke Lumu’ memuat harapan agar manusia mencari makanan dengan jujur serta keluarga hidup harmonis dan saling berhubungan.'
   },
   {
-    question: 'Motif kain Sarita yang melambangkan pencerahan, kebesaran Tuhan, dan sumber kehidupan dengan bentuk pancaran sinar matahari adalah...',
-    options: [
-      'A. Pa’barre Allo',
-      'B. Pa’tangke Lumu’',
-      'C. Tau-Tau',
-      'D. Pa’bulu Londong'
-    ],
-    answerIndex: 0
+    type: 'Studi Kasus',
+    question: 'Dalam pembahasan Rambu Solo’, sebuah keluarga ingin menampilkan simbol penghormatan kepada leluhur sekaligus representasi figur manusia. Motif yang paling sesuai adalah...',
+    options: ["Tau-Tau", "Pa'tedong", "Pa'tangke Lumu'", "Pa'barre Allo"],
+    answer: "Tau-Tau",
+    explanation: 'Tau-Tau menggambarkan sosok manusia atau orang-orangan dan berkaitan dengan penghormatan kepada orang yang telah meninggal serta kepercayaan terhadap roh leluhur.'
   },
   {
-    question: 'Apa makna utama dari motif Tau-Tau dalam tradisi budaya Toraja?',
-    options: [
-      'A. Lambang kesuburan tanaman lumut di hutan',
-      'B. Representasi figur leluhur serta penghormatan terhadap silsilah keluarga',
-      'C. Simbol keberanian ayam jantan di arena',
-      'D. Penanda musim panen padi'
-    ],
-    answerIndex: 1
+    type: 'Identifikasi Motif',
+    question: 'Nama motif apakah yang berasal dari kata “bulu” (bulu) dan “londong” (ayam jantan)?',
+    image: 'textures/motifs/pa-bulu-londong.png',
+    imageAlt: 'Tekstur motif Pa’bulu Londong',
+    options: ["Pa'bulu Londong", "Pa'tedong", "Pa'barre Allo", "Tau-Tau"],
+    answer: "Pa'bulu Londong",
+    explanation: 'Pa’bulu Londong menggambarkan bulu ayam jantan dan mencerminkan nilai kepemimpinan, keberanian, kejujuran, serta tanggung jawab.'
   },
   {
-    question: 'Motif Pa’tangke Lumu’ terinspirasi dari tanaman lumut yang menempel pada batang kayu dan melambangkan...',
-    options: [
-      'A. Kemakmuran, ketekunan, dan kehidupan yang terus bertumbuh',
-      'B. Kecepatan dan ketangkasan berburu',
-      'C. Kekuasaan raja di atas segalanya',
-      'D. Kesedihan yang berlarut-larut'
-    ],
-    answerIndex: 0
+    type: 'Tebak Makna',
+    question: 'Seorang pemimpin diharapkan arif, bijaksana, dapat dipercaya, menyampaikan kebenaran, dan melindungi pihak yang lemah. Nilai ini paling sesuai dengan motif...',
+    options: ["Pa'bulu Londong", "Pa'tangke Lumu'", "Pa'barre Allo", "Pa'tedong"],
+    answer: "Pa'bulu Londong",
+    explanation: 'Marante (2018) dan Sirande, Arrang, serta Tulaktondok (2024) mengaitkan Pa’bulu Londong dengan kepemimpinan bijaksana, keberanian membela kebenaran, dan perlindungan terhadap pihak lemah.'
   },
   {
-    question: 'Motif yang mengambil bentuk bulu ekor ayam jantan serta melambangkan keberanian, kepemimpinan, dan ketegasan adalah...',
-    options: [
-      'A. Pa’tedong',
-      'B. Pa’barre Allo',
-      'C. Pa’bulu Londong',
-      'D. Pa’tangke Lumu’'
-    ],
-    answerIndex: 2
+    type: 'Identifikasi Motif',
+    question: 'Tekstur yang menyerupai matahari bersinar terang dan melambangkan sumber kehidupan dikenal sebagai...',
+    image: 'textures/motifs/pa-barre-allo.png',
+    imageAlt: 'Tekstur motif Pa’barre Allo',
+    options: ["Pa'barre Allo", "Tau-Tau", "Pa'tedong", "Pa'tangke Lumu'"],
+    answer: "Pa'barre Allo",
+    explanation: 'Pa’barre Allo menyerupai matahari. Dalam uraian dokumen, sumber kehidupan dipercaya berasal dari Puang Matua.'
   },
   {
-    question: 'Dalam tradisi Toraja, kain Sarita umumnya digunakan dan ditampilkan pada momen...',
+    type: 'Pilihan Ganda',
+    question: 'Apa hubungan kain Sarita dengan kehidupan adat masyarakat Toraja menurut materi Arsip Budaya?',
     options: [
-      'A. Pakaian kerja sehari-hari di sawah',
-      'B. Upacara adat seperti Rambu Solo’ maupun Rambu Tuka’ serta hiasan ritual Tongkonan',
-      'C. Seragam olahraga modern',
-      'D. Alas penjemur hasil panen kopi'
+      'Digunakan dalam kegiatan ritual yang berkaitan dengan kehidupan maupun kematian',
+      'Hanya digunakan sebagai pakaian kerja sehari-hari',
+      'Khusus menjadi perlengkapan kegiatan perdagangan',
+      'Hanya dipakai sebagai alas rumah Tongkonan'
     ],
-    answerIndex: 1
+    answer: 'Digunakan dalam kegiatan ritual yang berkaitan dengan kehidupan maupun kematian',
+    explanation: 'Materi menjelaskan Sarita sebagai tekstil ritual yang digunakan dalam upacara terkait kehidupan dan kematian.'
   },
   {
-    question: 'Warna-warna utama yang dominan pada pewarnaan alami kain tradisional Sarita adalah...',
-    options: [
-      'A. Merah bata/tua, hitam, putih, dan kuning oker',
-      'B. Biru neon, ungu muda, dan merah muda',
-      'C. Hijau stabilo dan abu-abu metalik',
-      'D. Biru laut dan perak'
-    ],
-    answerIndex: 0
+    type: 'Studi Kasus',
+    question: 'Dalam sebuah keluarga, anggota keluarga diharapkan menjaga keharmonisan dan tetap saling terhubung. Motif yang memuat harapan tersebut adalah...',
+    options: ["Pa'tangke Lumu'", "Pa'barre Allo", "Tau-Tau", "Pa'bulu Londong"],
+    answer: "Pa'tangke Lumu'",
+    explanation: 'Selain menggambarkan cara memenuhi kebutuhan dengan jujur, Pa’tangke Lumu’ mengandung harapan keharmonisan dan hubungan yang baik dalam keluarga.'
   },
   {
-    question: 'Mengapa permukaan kain dasar perlu diratakan dan disiapkan terlebih dahulu sebelum diberi motif Sarita?',
+    type: 'Pilihan Ganda',
+    question: 'Tongkonan tidak hanya berfungsi sebagai tempat tinggal. Berdasarkan materi, apa peran penting Tongkonan bagi masyarakat Toraja?',
     options: [
-      'A. Agar kain menjadi kaku seperti papan kayu',
-      'B. Supaya serat benang rapat dan pigmen pewarna dapat menempel rapi mengikuti pola motif',
-      'C. Agar ukuran kain menyusut setengahnya',
-      'D. Supaya warna kain berubah menjadi hitam seluruhnya'
+      'Pusat kehidupan sosial, kekerabatan, dan upacara adat',
+      'Tempat khusus menyimpan hasil pertanian',
+      'Bangunan yang hanya digunakan untuk berdagang',
+      'Tempat tinggal sementara saat bepergian'
     ],
-    answerIndex: 1
+    answer: 'Pusat kehidupan sosial, kekerabatan, dan upacara adat',
+    explanation: 'Tongkonan merupakan rumah adat sekaligus pusat kehidupan sosial, kekerabatan, dan upacara adat masyarakat Toraja.'
   }
 ];
+
+function shuffle(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 
 export class QuizPanelUI {
   constructor(rootElement, callbacks = {}) {
     this.root = rootElement || document.body;
     this.callbacks = callbacks;
     this.isOpen = false;
-    this.viewMode = 'material'; // 'material' | 'quiz' | 'result'
+    this.viewMode = 'quiz';
     this.currentIndex = 0;
     this.score = 0;
     this.bestScore = 0;
     this.completed = false;
+    this.questions = [];
+    this.answers = [];
+    this.answered = false;
 
     this.overlay = document.createElement('div');
     this.overlay.id = 'sarita-quiz-overlay';
     this.overlay.className = 'overlay hidden';
-    Object.assign(this.overlay.style, {
-      display: 'none',
-      zIndex: '45'
-    });
+    Object.assign(this.overlay.style, { display: 'none', zIndex: '45' });
 
     this.card = document.createElement('div');
-    this.card.className = 'wood-card';
+    this.card.className = 'wood-card sarita-quiz-card';
     Object.assign(this.card.style, {
-      width: 'min(820px, 94vw)',
-      maxHeight: '88vh',
-      overflowY: 'auto',
-      padding: '24px 28px'
+      width: 'min(850px, 94vw)', maxHeight: '88vh', overflowY: 'auto',
+      padding: 'clamp(16px, 3vw, 28px)', color: '#f6ead7'
     });
-
     this.overlay.appendChild(this.card);
     this.root.appendChild(this.overlay);
-
-    // Pastikan selalu tertutup saat game pertama kali dimuat
     this.hide();
   }
 
-  /**
-   * Membuka panel belajar di Ruang Materi & Kuis (default menampilkan Materi dulu,
-   * lalu pemain bisa menekan tombol "Mulai Kuis Evaluasi").
-   */
-  openStudyRoom(initialTab = 'material') {
+  resolveAssetUrl(path) {
+    const base = import.meta.env?.BASE_URL || './';
+    return `${base.endsWith('/') ? base : `${base}/`}${String(path || '').replace(/^\/+/, '')}`;
+  }
+
+  openStudyRoom() {
+    this.startQuizFlow();
+  }
+
+  start(mode = 'quiz') {
+    this.startQuizFlow();
+  }
+
+  startQuizFlow() {
+    this.questions = shuffle(QUESTION_BANK).map((question) => {
+      const options = shuffle(question.options);
+      return { ...question, options, answerIndex: options.indexOf(question.answer) };
+    });
+    this.currentIndex = 0;
+    this.score = 0;
+    this.answers = [];
+    this.answered = false;
+    this.viewMode = 'quiz';
     this.isOpen = true;
     this.overlay.classList.remove('hidden');
     this.overlay.style.display = 'flex';
     this.callbacks.onStateChange?.(true);
-
-    if (initialTab === 'quiz') {
-      this.startQuizFlow();
-    } else {
-      this.renderMaterialView();
-    }
-  }
-
-  // Alias kompatibilitas jika dipanggil sebagai start()
-  start(mode = 'material') {
-    this.openStudyRoom(mode);
-  }
-
-  startQuizFlow() {
-    this.viewMode = 'quiz';
-    this.currentIndex = 0;
-    this.score = 0;
     this.renderQuestionView();
   }
 
@@ -172,212 +161,107 @@ export class QuizPanelUI {
     this.isOpen = false;
     this.overlay.classList.add('hidden');
     this.overlay.style.display = 'none';
-    if (wasOpen) {
-      this.callbacks.onStateChange?.(false);
-    }
+    if (wasOpen) this.callbacks.onStateChange?.(false);
   }
 
-  close() {
-    this.hide();
-  }
-
-  renderMaterialView() {
-    this.viewMode = 'material';
-    const { torajaCulture, saritaCloth } = INTRODUCTION_CONTENT;
-
-    const motifsHTML = SARITA_MOTIFS.map(
-      (m) => `
-      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(212,163,89,0.28); border-radius:10px; padding:12px 14px;">
-        <div style="font-size:0.72rem; color:#d4a359; font-weight:700; text-transform:uppercase; margin-bottom:3px;">${m.category}</div>
-        <div style="font-size:0.96rem; font-weight:700; color:#ffe6b8; margin-bottom:5px;">${m.name}</div>
-        <div style="font-size:0.82rem; color:#e6dccb; line-height:1.45; margin-bottom:4px;">${m.visualDescription}</div>
-        <div style="font-size:0.79rem; color:#cbbba6; line-height:1.4;">${m.culturalMeaning}</div>
-      </div>
-    `
-    ).join('');
-
-    this.card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
-        <span style="display:inline-block; padding:4px 12px; border-radius:999px; background:rgba(143,36,36,0.35); border:1px solid rgba(212,163,89,0.45); font-size:0.75rem; font-weight:700; color:#ffd166;">
-          RUANG MATERI & KUIS • BUDAYA KAIN SARITA TORAJA
-        </span>
-        <button id="btn-study-close-top" class="btn-wood ghost" style="padding:6px 14px; font-size:0.82rem;">
-          ✕ Tutup & Kembali Jelajah
-        </button>
-      </div>
-
-      <h2 style="font-size:1.35rem; color:#ffe6b8; margin-bottom:10px;">
-        Mengenal Sejarah & Filosofi Ragam Hias Kain Sarita
-      </h2>
-
-      <div style="background:rgba(20,12,7,0.55); border:1px solid rgba(212,163,89,0.22); border-radius:10px; padding:14px 16px; margin-bottom:14px;">
-        <h3 style="font-size:0.98rem; color:#d4a359; margin-bottom:6px;">${torajaCulture.title}</h3>
-        ${torajaCulture.paragraphs.map((p) => `<p style="font-size:0.86rem; color:#efe6d8; line-height:1.55; margin-bottom:8px;">${p}</p>`).join('')}
-        <h3 style="font-size:0.98rem; color:#d4a359; margin:12px 0 6px;">${saritaCloth.title}</h3>
-        ${saritaCloth.paragraphs.map((p) => `<p style="font-size:0.86rem; color:#efe6d8; line-height:1.55; margin-bottom:6px;">${p}</p>`).join('')}
-      </div>
-
-      <h3 style="font-size:1rem; color:#ffe6b8; margin-bottom:10px;">
-        Lima Motif Tradisional Utama Kain Sarita
-      </h3>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-bottom:18px;">
-        ${motifsHTML}
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border-top:1px solid rgba(212,163,89,0.25); padding-top:14px;">
-        <span style="font-size:0.82rem; color:#cbbba6;">
-          ${this.completed ? `Status Kuis: Selesai (Skor Terbaik: ${this.bestScore}/${SARITA_QUIZ_QUESTIONS.length})` : 'Sudah membaca materi? Uji pemahamanmu lewat 10 soal singkat.'}
-        </span>
-        <div style="display:flex; gap:10px;">
-          <button id="btn-study-close" class="btn-wood ghost">Kembali Eksplorasi</button>
-          <button id="btn-start-quiz-eval" class="btn-wood primary">Mulai Kuis Evaluasi →</button>
-        </div>
-      </div>
-    `;
-
-    this.card.querySelector('#btn-study-close-top')?.addEventListener('click', () => this.hide());
-    this.card.querySelector('#btn-study-close')?.addEventListener('click', () => this.hide());
-    this.card.querySelector('#btn-start-quiz-eval')?.addEventListener('click', () => this.startQuizFlow());
-  }
+  close() { this.hide(); }
 
   renderQuestionView() {
-    const total = SARITA_QUIZ_QUESTIONS.length;
-    const item = SARITA_QUIZ_QUESTIONS[this.currentIndex];
-
-    const optionsHTML = item.options
-      .map(
-        (opt, idx) => `
-        <button
-          class="btn-wood quiz-option-btn"
-          data-idx="${idx}"
-          style="width:100%; text-align:left; padding:12px 16px; margin-bottom:10px; font-size:0.92rem; line-height:1.4;"
-        >
-          ${opt}
-        </button>
-      `
-      )
-      .join('');
-
+    const total = this.questions.length;
+    const item = this.questions[this.currentIndex];
+    const progress = ((this.currentIndex + (this.answered ? 1 : 0)) / total) * 100;
+    const imageHTML = item.image
+      ? `<img src="${this.resolveAssetUrl(item.image)}" alt="${item.imageAlt || 'Ilustrasi motif'}" style="display:block; width:min(190px,55vw); max-height:190px; object-fit:contain; margin:0 auto 16px; padding:8px; background:#fff5df; border:2px solid #c99b55; border-radius:10px;">`
+      : '';
     this.card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <span style="display:inline-block; padding:4px 12px; border-radius:999px; background:rgba(143,36,36,0.35); border:1px solid rgba(212,163,89,0.45); font-size:0.75rem; font-weight:700; color:#ffd166;">
-          EVALUASI PEMAHAMAN • SOAL ${this.currentIndex + 1} DARI ${total}
-        </span>
-        <span style="font-size:0.88rem; font-weight:700; color:#ffe6b8;">
-          Benar: ${this.score}
-        </span>
+      <header style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+        <span style="padding:6px 12px; border-radius:999px; background:#652b22; border:1px solid #c99b55; color:#ffda8b; font-size:.78rem; font-weight:800; letter-spacing:.04em;">EVALUASI PEMAHAMAN KAIN SARITA</span>
+        <button id="btn-quiz-exit" class="btn-wood ghost" type="button">Tutup</button>
+      </header>
+      <div style="display:flex; justify-content:space-between; color:#e9c98d; font-weight:700; font-size:.88rem; margin-bottom:8px;">
+        <span>Soal ${this.currentIndex + 1} / ${total} · ${item.type}</span><span>Benar: ${this.score}</span>
       </div>
-
-      <h3 style="font-size:1.15rem; color:#fff6e8; line-height:1.5; margin-bottom:18px;">
-        ${item.question}
-      </h3>
-
-      <div>${optionsHTML}</div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid rgba(212,163,89,0.2);">
-        <button id="btn-quiz-back-material" class="btn-wood ghost" style="padding:8px 14px; font-size:0.84rem;">
-          ← Kembali ke Materi
-        </button>
-        <button id="btn-quiz-exit" class="btn-wood ghost" style="padding:8px 14px; font-size:0.84rem;">
-          Tutup Panel
-        </button>
+      <div style="height:9px; background:#392319; border-radius:99px; overflow:hidden; margin-bottom:20px;">
+        <div class="sarita-quiz-progress" style="height:100%; width:${progress}%; background:linear-gradient(90deg,#9d342b,#e4b45e); transition:width .2s;"></div>
+      </div>
+      ${imageHTML}
+      <h2 style="font-size:clamp(1.05rem,2.5vw,1.35rem); color:#fff1d4; line-height:1.5; margin:0 0 18px;">${item.question}</h2>
+      <div id="quiz-options" style="display:grid; gap:10px;">
+        ${item.options.map((option, index) => `<button type="button" class="btn-wood quiz-option-btn" data-idx="${index}" style="width:100%; text-align:left; white-space:normal; line-height:1.45; padding:13px 15px; border:1px solid #8e6840;">${String.fromCharCode(65 + index)}. ${option}</button>`).join('')}
+      </div>
+      <div id="quiz-feedback" aria-live="polite" style="margin-top:14px;"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button id="btn-quiz-next" class="btn-wood primary" type="button" disabled style="opacity:.5;">${this.currentIndex === total - 1 ? 'Lihat Hasil' : 'Lanjut ke Soal Berikutnya'}</button>
       </div>
     `;
-
-    this.card.querySelector('#btn-quiz-back-material')?.addEventListener('click', () => {
-      this.renderMaterialView();
+    this.card.querySelector('#btn-quiz-exit')?.addEventListener('click', () => this.hide());
+    this.card.querySelectorAll('.quiz-option-btn').forEach((button) => {
+      button.addEventListener('click', () => this.handleAnswer(Number(button.dataset.idx), button));
     });
-
-    this.card.querySelector('#btn-quiz-exit')?.addEventListener('click', () => {
-      this.hide();
-    });
-
-    this.card.querySelectorAll('.quiz-option-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const chosen = Number(btn.getAttribute('data-idx'));
-        this.handleAnswer(chosen, btn);
-      });
+    this.card.querySelector('#btn-quiz-next')?.addEventListener('click', () => {
+      if (!this.answered) return;
+      if (this.currentIndex + 1 < total) {
+        this.currentIndex += 1;
+        this.answered = false;
+        this.renderQuestionView();
+      } else this.renderResultView();
     });
   }
 
-  handleAnswer(chosenIndex, clickedBtn) {
-    const item = SARITA_QUIZ_QUESTIONS[this.currentIndex];
-    const allBtns = this.card.querySelectorAll('.quiz-option-btn');
-    allBtns.forEach((b) => {
-      b.disabled = true;
+  handleAnswer(chosenIndex) {
+    if (this.answered) return;
+    this.answered = true;
+    const item = this.questions[this.currentIndex];
+    const correct = chosenIndex === item.answerIndex;
+    if (correct) this.score += 1;
+    this.answers.push({ question: item.question, selected: item.options[chosenIndex], correctAnswer: item.answer, correct });
+    this.card.querySelectorAll('.quiz-option-btn').forEach((button) => {
+      const index = Number(button.dataset.idx);
+      button.disabled = true;
+      button.style.opacity = index === item.answerIndex || index === chosenIndex ? '1' : '.58';
+      if (index === item.answerIndex) {
+        button.style.background = 'rgba(37,112,65,.85)';
+        button.style.borderColor = '#8bd49b';
+      } else if (index === chosenIndex) {
+        button.style.background = 'rgba(145,42,38,.9)';
+        button.style.borderColor = '#ef9b8d';
+      }
     });
-
-    if (chosenIndex === item.answerIndex) {
-      this.score += 1;
-      clickedBtn.style.background = 'rgba(46, 125, 50, 0.72)';
-      clickedBtn.style.borderColor = '#81c784';
-    } else {
-      clickedBtn.style.background = 'rgba(183, 28, 28, 0.72)';
-      clickedBtn.style.borderColor = '#e57373';
-      const rightBtn = allBtns[item.answerIndex];
-      if (rightBtn) {
-        rightBtn.style.background = 'rgba(46, 125, 50, 0.55)';
-        rightBtn.style.borderColor = '#81c784';
-      }
-    }
-
-    window.setTimeout(() => {
-      if (this.currentIndex + 1 < SARITA_QUIZ_QUESTIONS.length) {
-        this.currentIndex += 1;
-        this.renderQuestionView();
-      } else {
-        this.renderResultView();
-      }
-    }, 650);
+    const feedback = this.card.querySelector('#quiz-feedback');
+    feedback.innerHTML = `
+      <div style="padding:13px 15px; border-radius:10px; border:1px solid ${correct ? '#78bd85' : '#d98579'}; background:${correct ? 'rgba(37,112,65,.2)' : 'rgba(145,42,38,.2)'};">
+        <strong style="color:${correct ? '#9ee0a9' : '#ffb0a2'};">${correct ? 'Jawaban benar!' : 'Jawaban belum tepat.'}</strong>
+        <p style="margin:6px 0 0; line-height:1.5; color:#f4e7d2;">${item.explanation}</p>
+      </div>`;
+    const next = this.card.querySelector('#btn-quiz-next');
+    next.disabled = false;
+    next.style.opacity = '1';
+    const progressBar = this.card.querySelector('.sarita-quiz-progress');
+    if (progressBar) progressBar.style.width = `${((this.currentIndex + 1) / this.questions.length) * 100}%`;
   }
 
   renderResultView() {
     this.viewMode = 'result';
-    const total = SARITA_QUIZ_QUESTIONS.length;
+    const total = this.questions.length;
     const percentage = Math.round((this.score / total) * 100);
     this.completed = true;
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score;
-    }
-
-    const resultPayload = {
-      score: this.score,
-      total,
-      percentage,
-      passed: percentage >= 60
-    };
-
-    this.callbacks.onQuizCompleted?.(resultPayload);
-
+    this.bestScore = Math.max(this.bestScore, this.score);
+    const result = { score: this.score, wrong: total - this.score, total, percentage, passed: percentage >= 60 };
+    this.callbacks.onQuizCompleted?.(result);
     this.card.innerHTML = `
-      <div style="text-align:center; padding:12px 6px;">
-        <span style="display:inline-block; padding:4px 14px; border-radius:999px; background:rgba(76,175,80,0.22); border:1px solid rgba(129,199,132,0.5); font-size:0.78rem; font-weight:700; color:#a5d6a7; margin-bottom:12px;">
-          EVALUASI PEMAHAMAN SELESAI
-        </span>
-        <h2 style="font-size:1.5rem; color:#ffe6b8; margin-bottom:8px;">
-          Skor Pemahaman Budaya: ${this.score} / ${total} (${percentage}%)
-        </h2>
-        <p style="font-size:0.92rem; color:#e6dccb; max-width:560px; margin:0 auto 20px; line-height:1.55;">
-          ${
-            percentage >= 70
-              ? 'Luar biasa! Kamu telah memahami sejarah budaya Toraja serta makna filosofis lima motif kain Sarita. Sekarang kamu siap melanjutkan praktik menenun di Ruang Proses Menenun atau melihat koleksi di Rumah Tongkonan.'
-              : 'Bagus! Kamu telah menyelesaikan evaluasi pemahaman. Kamu dapat membaca ulang ringkasan materi atau langsung mempraktikkan pembuatan kain Sarita di Ruang Proses Menenun.'
-          }
-        </p>
-
-        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-          <button id="btn-retry-quiz" class="btn-wood ghost">Ulangi Kuis</button>
-          <button id="btn-back-to-study-mat" class="btn-wood ghost">Lihat Materi</button>
-          <button id="btn-finish-study-room" class="btn-wood primary">Lanjut Eksplorasi Lingkungan →</button>
+      <div style="text-align:center; padding:12px 4px;">
+        <span style="display:inline-block; padding:6px 14px; border-radius:99px; background:#652b22; border:1px solid #c99b55; color:#ffdc9a; font-weight:800; font-size:.78rem;">EVALUASI SELESAI</span>
+        <h2 style="color:#ffe6b8; font-size:1.5rem; margin:16px 0 8px;">Hasil Evaluasi Kain Sarita</h2>
+        <div style="font-size:clamp(2.4rem,7vw,4rem); color:#f0c574; font-weight:900; line-height:1.2;">${percentage}<span style="font-size:1.2rem;">/100</span></div>
+        <p style="color:#eadcc8; margin:10px 0 18px;">${this.score} jawaban benar · ${total - this.score} jawaban salah · ${percentage}% pemahaman</p>
+        <p style="max-width:600px; margin:0 auto 22px; line-height:1.6; color:#f4e7d2;">${percentage >= 80 ? 'Sangat baik! Pemahamanmu tentang budaya dan ragam hias Sarita sudah kuat.' : percentage >= 60 ? 'Bagus! Kamu telah memahami sebagian besar materi. Terus tingkatkan pemahamanmu.' : 'Kamu telah menyelesaikan evaluasi. Kamu dapat mengulang kuis setelah mempelajari kembali Arsip Budaya dan Display Motif.'}</p>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button id="btn-retry-quiz" class="btn-wood ghost" type="button">Ulangi Kuis</button>
+          <button id="btn-finish-study-room" class="btn-wood primary" type="button">Lanjut ke Ruang Produksi →</button>
         </div>
-      </div>
-    `;
-
+      </div>`;
     this.card.querySelector('#btn-retry-quiz')?.addEventListener('click', () => this.startQuizFlow());
-    this.card.querySelector('#btn-back-to-study-mat')?.addEventListener('click', () => this.renderMaterialView());
-    this.card.querySelector('#btn-finish-study-room')?.addEventListener('click', () => {
-      this.hide();
-    });
+    this.card.querySelector('#btn-finish-study-room')?.addEventListener('click', () => this.hide());
   }
 }
 

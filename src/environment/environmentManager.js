@@ -148,6 +148,17 @@ export class EnvironmentManager {
     this.addInteriorLight(new THREE.Vector3(13.65, 2.85, 1.2), 0xffe4b5);
   }
 
+  restoreStudyCheckpoint(completed = false) {
+    if (!completed) return;
+    this.studyFlowState.inspectedMotifs = new Set(
+      (this.studyTargets.motifCases || []).map((item) => item.id).filter(Boolean)
+    );
+    this.studyFlowState.hasReadWallHistory = true;
+    this.studyFlowState.hasCompletedQuiz = true;
+    this.studyFlowState.quizScore = null;
+    this.studyFlowState.quizTotal = 10;
+  }
+
   emitStudyProgress(flags = {}) {
     const totalMotifs = this.studyTargets.motifCases.length || 5;
     this.studyHandlers.onStudyProgressChange?.({
@@ -571,6 +582,12 @@ export class EnvironmentManager {
           return t.prompt;
         },
         onInteract: () => {
+          const total = this.studyTargets.motifCases.length || 5;
+          const done = this.studyFlowState.inspectedMotifs.size;
+          if (done < total || !this.studyFlowState.hasReadWallHistory) {
+            handlers.onNotification?.('Selesaikan materi terlebih dahulu: pelajari kelima motif dan baca Arsip Budaya Toraja, lalu kembali ke podium.');
+            return;
+          }
           handlers.onOpenQuiz?.();
         }
       });

@@ -82,10 +82,11 @@ export function getElderDialogPages(progressState = {}) {
   if (!progressState.quizCompleted) {
     pages.push({
       speaker,
-      stageLabel: 'Saran Sebelum Menenun',
-      text: 'Sebaiknya kamu lebih dulu belajar di Ruang Materi & Kuis (bangunan di sisi kanan jalan utama) agar mengenal makna lima motif Sarita. Setelah itu kembalilah ke sini.',
-      actionType: 'next'
+      stageLabel: 'Tahap 1 • Pelajari Budaya Sarita',
+      text: 'Sebelum memulai produksi, silakan menuju Rumah Informasi. Baca Arsip Budaya Toraja, pelajari kelima display motif, kemudian jawab 10 soal pada podium kuis. Setelah tahap pembelajaran selesai, kembalilah ke sini untuk memulai proses pembuatan kain.',
+      actionType: 'close'
     });
+    return pages;
   }
 
   pages.push(

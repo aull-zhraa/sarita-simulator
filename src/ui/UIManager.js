@@ -29,13 +29,10 @@ export class UIManager {
     this.inStudyRoom = false;
 
     this.studyProgressState = {
-      inspectedCount: 0,
-      totalMotifs: 5,
-      hasReadWallHistory: false,
-      hasCompletedQuiz: false,
-      quizScore: null,
-      quizTotal: 10
+      inspectedCount: 0, totalMotifs: 5, hasReadWallHistory: false,
+      hasCompletedQuiz: false, quizScore: null, quizTotal: 10
     };
+    this.stageProgress = { learning: false, crafting: false, gallery: false };
 
     this.cacheElements();
     this.initFirstPersonUI();
@@ -188,7 +185,6 @@ export class UIManager {
     this.inStudyRoom = Boolean(visible);
     if (!this.studyHudBox) return;
     const shouldShow =
-      this.inStudyRoom &&
       this.gameState.currentPhase === 'Exploration' &&
       !this.isPaused &&
       !this.isInspecting &&
@@ -202,47 +198,37 @@ export class UIManager {
     this.renderStudyProgressHUD();
   }
 
+  updateStageProgress(progress = {}) {
+    this.stageProgress = { ...this.stageProgress, ...progress };
+    this.renderStudyProgressHUD();
+  }
+
   renderStudyProgressHUD() {
     if (!this.studyHudBox) return;
-    const s = this.studyProgressState;
-    const step1Done = s.inspectedCount >= s.totalMotifs;
-    const step2Done = Boolean(s.hasReadWallHistory);
-    const step3Done = Boolean(s.hasCompletedQuiz);
-
-    const row = (done, title, sub) => `
-      <div style="display:flex; gap:8px; align-items:flex-start; margin-bottom:7px;">
-        <span style="color:${done ? '#81c784' : '#ffd166'}; font-weight:700; font-size:0.85rem;">${done ? '✓' : '◐'}</span>
-        <div>
-          <div style="font-size:0.8rem; font-weight:700; color:${done ? '#c8e6c9' : '#ffe6b8'};">${title}</div>
-          <div style="font-size:0.72rem; color:#cbbba6;">${sub}</div>
-        </div>
-      </div>
-    `;
-
+    const stages = [
+      ['learning', '1. Pelajari budaya & selesaikan kuis'],
+      ['crafting', '2. Buat kain Sarita'],
+      ['gallery', '3. Pajang kain di Rumah Tongkonan']
+    ];
+    const activeIndex = this.stageProgress.learning ? (this.stageProgress.crafting ? (this.stageProgress.gallery ? 3 : 2) : 1) : 0;
     this.studyHudBox.innerHTML = `
-      <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.6px; color:#d4a359; text-transform:uppercase; margin-bottom:8px;">
-        ALUR RUANG MATERI & KUIS
-      </div>
-      ${row(
-        step1Done,
-        `1. Periksa 5 Kotak Kaca Motif (${s.inspectedCount}/${s.totalMotifs})`,
-        'Bidik kotak kaca di sisi kiri & kanan lalu tekan E'
-      )}
-      ${row(
-        step2Done,
-        '2. Baca Sejarah Kain Sarita',
-        'Bidik Bingkai Lukisan Toraja di dinding belakang (E)'
-      )}
-      ${row(
-        step3Done,
-        step3Done ? `3. Kuis Evaluasi Selesai (${s.quizScore ?? 0}/${s.quizTotal})` : '3. Kerjakan Kuis Evaluasi (10 Soal)',
-        'Bidik Podium Kuis di panggung belakang lalu tekan E'
-      )}
+      <div style="font-size:.72rem;font-weight:800;letter-spacing:.6px;color:#d4a359;text-transform:uppercase;margin-bottom:9px;">PROGRES PERMAINAN</div>
+      ${stages.map(([key, label], index) => {
+        const done = Boolean(this.stageProgress[key]);
+        const active = !done && index === activeIndex;
+        const status = done ? 'Selesai' : active ? 'Sedang berlangsung' : 'Belum dimulai';
+        return `<div style="display:flex;gap:8px;align-items:center;margin:7px 0;">
+          <span style="font-weight:900;color:${done ? '#8bd49b' : active ? '#ffd166' : '#a99a87'};">${done ? '✓' : active ? '◉' : '○'}</span>
+          <div><div style="font-size:.79rem;font-weight:700;color:${done ? '#c8e6c9' : active ? '#ffe6b8' : '#cbbba6'};">${label}</div>
+          <div style="font-size:.68rem;color:#cbbba6;">${status}</div></div>
+        </div>`;
+      }).join('')}
+      ${this.stageProgress.learning ? '' : `<div style="font-size:.7rem;color:#cbbba6;margin-top:8px;">Mulai dari Arsip Budaya, pelajari lima motif, lalu kerjakan kuis.</div>`}
     `;
   }
 
-  openStudyRoomPanel(initialTab = 'material') {
-    this.quizPanel?.openStudyRoom(initialTab);
+  openStudyRoomPanel() {
+    this.quizPanel?.startQuizFlow();
   }
 
   openMotifInfoPanel(motifData, indexNumber = null) {
@@ -570,7 +556,7 @@ export class UIManager {
         <h4>${motif.name}</h4>
         <p style="font-size: 0.9rem; margin-bottom: 6px;">${motif.visualDescription}</p>
         <p style="font-size: 0.84rem; color: #e6dccb;">${motif.culturalMeaning}</p>
-        <span class="motif-status">${motif.isVerified ? 'Makna Terverifikasi' : 'Teks Budaya Dapat Diedit'}</span>
+        <span class="motif-status">Referensi: ${(motif.references || []).join('; ') || 'Tidak dicantumkan dalam dokumen'}</span>
       </article>
     `
     ).join('');

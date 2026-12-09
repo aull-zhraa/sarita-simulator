@@ -37,9 +37,13 @@ async function bootstrap() {
   let motifColorPanel = null;
   let interactionManager = null;
   let elderNpc = null;
-  let quizCompleted = false;
-  let lastQuizResult = null;
-  let clothDisplayedInGallery = false;
+  const savedProgress = saveSystem.load() || {};
+  let quizCompleted = Boolean(savedProgress.quizCompleted);
+  let lastQuizResult = savedProgress.lastQuizResult || null;
+  let clothDisplayedInGallery = Boolean(savedProgress.clothDisplayedInGallery);
+  let learningCheckpoint = Boolean(savedProgress.learningCheckpoint || savedProgress.quizCompleted);
+  let craftingCheckpoint = Boolean(savedProgress.craftingCheckpoint);
+  let galleryCheckpoint = Boolean(savedProgress.galleryCheckpoint || savedProgress.clothDisplayedInGallery);
   let tutorialCompleted = false;
   let workshopHintShown = false;
   let studyRoomHintShown = false;
@@ -51,7 +55,10 @@ async function bootstrap() {
     },
     onQuizCompleted: (result) => {
       quizCompleted = true;
+      learningCheckpoint = true;
       lastQuizResult = result;
+      saveSystem.save({ quizCompleted, learningCheckpoint, lastQuizResult });
+      uiManager.updateStageProgress({ learning: true });
       environmentManager?.recordQuizCompleted?.(result);
       audioSystem.playStepComplete();
       uiManager.showEnvironmentNotice(
@@ -67,6 +74,10 @@ async function bootstrap() {
         elderNpc?.closeDialog();
         openEndingSummary();
       } else if (action === 'start_practice') {
+        if (!learningCheckpoint) {
+          uiManager.showEnvironmentNotice('Selesaikan pembelajaran dan kuis terlebih dahulu sebelum memulai praktik.');
+          return;
+        }
         tutorialCompleted = true;
         uiManager.showEnvironmentNotice(
           'Tutorial selesai! Ambil bahan di Meja Penyimpanan (kiri) lalu susun di Meja Persiapan (kanan).',
@@ -102,10 +113,14 @@ async function bootstrap() {
       fpControls?.setEnabled(true);
       fpControls?.lock();
 
-      uiManager.showEnvironmentNotice(
-        'Selamat datang! Arahkan langkah ke Ruang Materi & Kuis di sebelah kanan terlebih dahulu untuk mempelajari budaya Sarita dan mengerjakan kuis.',
-        7000
-      );
+      const welcome = galleryCheckpoint
+        ? 'Progres tersimpan: simulasi sebelumnya telah selesai. Kamu dapat menjelajahi kembali kawasan Tongkonan.'
+        : craftingCheckpoint
+          ? 'Progres tersimpan: kain sudah pernah dibuat. Lanjutkan dengan membawa kain ke Galeri Rumah Tongkonan.'
+          : learningCheckpoint
+            ? 'Tahap pembelajaran telah tersimpan. Lanjutkan ke Ruang Produksi dan temui Ne’ Rante.'
+            : 'Selamat datang! Mulailah dari Ruang Materi: baca Arsip Budaya, pelajari kelima motif, lalu kerjakan kuis di podium.';
+      uiManager.showEnvironmentNotice(welcome, 7000);
     },
     onExitExploration: () => {
       if (interactionManager) interactionManager.enabled = false;
@@ -135,7 +150,13 @@ async function bootstrap() {
     }
   });
 
+  uiManager.updateStageProgress({ learning: learningCheckpoint, crafting: craftingCheckpoint, gallery: galleryCheckpoint });
+
   function openCraftingPanelSafe() {
+    if (!learningCheckpoint) {
+      uiManager.showEnvironmentNotice('Selesaikan tahap pembelajaran dan kuis di Rumah Informasi sebelum membuat kain Sarita.');
+      return;
+    }
     if (clothDisplayedInGallery) {
       uiManager.showEnvironmentNotice('Kain Sarita sudah dipajang di Galeri Rumah Tongkonan.');
       return;
@@ -183,6 +204,7 @@ async function bootstrap() {
 
     environmentManager = new EnvironmentManager(engine.scene, engine.renderer);
     await environmentManager.init();
+    environmentManager.restoreStudyCheckpoint?.(learningCheckpoint);
 
     player = new Player(engine.camera, environmentManager.collisionSystem);
     player.setPosition(0, 1.65, 11.5);
@@ -245,6 +267,9 @@ async function bootstrap() {
           audioSystem.playBrushStroke();
         },
         onCraftCompleted: (craftResult) => {
+          craftingCheckpoint = true;
+          saveSystem.save({ quizCompleted, learningCheckpoint, craftingCheckpoint, lastQuizResult, craftResult, craftedMotif: craftResult?.motif?.id || null });
+          uiManager.updateStageProgress({ learning: learningCheckpoint, crafting: true });
           audioSystem.playStepComplete();
           preparationSystem?.consumeMaterials?.();
           const finishedInteractable = finishingSystem.spawnFinishedClothOnTable?.(craftResult);
@@ -293,6 +318,16 @@ async function bootstrap() {
         }
       }
     );
+
+    if (savedProgress.craftResult && craftingCheckpoint) {
+      if (galleryCheckpoint) {
+        finishingSystem.completeFinishing(savedProgress.craftResult);
+        finishingSystem.displayClothInGallery?.();
+      } else {
+        const restoredCloth = finishingSystem.spawnFinishedClothOnTable?.(savedProgress.craftResult);
+        if (restoredCloth) interactionManager.registerInteractable(restoredCloth);
+      }
+    }
 
     if (environmentManager.occluderMeshes) {
       interactionManager.setOccluderMeshes(environmentManager.occluderMeshes);
@@ -357,12 +392,14 @@ async function bootstrap() {
           interactionManager.unregisterInteractable?.('obj-finished-sarita-cloth');
           finishingSystem.displayClothInGallery?.(displayAnchor);
           clothDisplayedInGallery = true;
+          galleryCheckpoint = true;
           audioSystem.playStepComplete();
           saveSystem.save({
-            quizCompleted,
-            clothDisplayedInGallery,
+            quizCompleted, learningCheckpoint, craftingCheckpoint, galleryCheckpoint,
+            lastQuizResult, clothDisplayedInGallery, craftResult: finishingSystem?.lastCraftResult || savedProgress.craftResult || null,
             motif: motifSystem?.getSelectedMotif?.()?.id || 'pa-tedong'
           });
+          uiManager.updateStageProgress({ learning: true, crafting: true, gallery: true });
           uiManager.showEnvironmentNotice(
             'Kain Sarita berhasil dipajang di Galeri Rumah Tongkonan! Menampilkan ringkasan pencapaian simulasi...',
             5000

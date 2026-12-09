@@ -130,15 +130,11 @@ export class MotifInfoPanelUI {
     this.visualDescEl.textContent = motifData.visualDescription;
     this.culturalMeaningEl.textContent = motifData.culturalMeaning;
 
-    if (motifData.isVerified) {
-      this.verifyNoteEl.className = 'motif-verification-note verified';
-      this.verifyNoteEl.textContent =
-        'Status Referensi: Terverifikasi dalam data budaya proyek Sarita Simulator.';
-    } else {
-      this.verifyNoteEl.className = 'motif-verification-note unverified';
-      this.verifyNoteEl.textContent =
-        'Catatan Referensi: Makna filosofis spesifik pada ragam hias kain Sarita masih membutuhkan verifikasi sumber pustaka lanjut.';
-    }
+    this.verifyNoteEl.className = 'motif-verification-note verified';
+    const references = Array.isArray(motifData.references) ? motifData.references : [];
+    this.verifyNoteEl.textContent = references.length
+      ? `Referensi: ${references.join('; ')}`
+      : 'Catatan sumber: uraian mengikuti dokumen motif.docx; penulis dan tahun rujukan tidak dicantumkan pada bagian Pa’barre Allo.';
 
     this.fallbackEl.classList.add('hidden');
     this.imgEl.classList.remove('hidden');
