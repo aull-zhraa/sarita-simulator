@@ -66,6 +66,7 @@ export class UIManager {
     this.preparationPanel = new PreparationPanelUI(appRoot);
 
     this.createStudyProgressHUD(appRoot);
+    this.createTopHUD(appRoot);
 
     this.motifInfoPanel = new MotifInfoPanelUI(appRoot, {
       onStateChange: (isOpen) => {
@@ -122,6 +123,11 @@ export class UIManager {
         this.playClickTone();
         this.openHowToPlayModal();
       },
+      onMusicVolume: (v, el) => {
+        this.callbacks.onMusicVolume?.(v);
+        if (el) this.syncVolumeSliders(el);
+      },
+      getMusicVolume: () => this.callbacks.getMusicVolume?.(),
       onMainMenu: () => {
         this.playClickTone();
         this.isPaused = false;
@@ -130,6 +136,7 @@ export class UIManager {
         this.pauseMenu.hide();
         this.returnToMainMenuPhase();
         this.callbacks.onExitExploration?.();
+        this.updateTopHUD();
       }
     });
 
@@ -137,14 +144,15 @@ export class UIManager {
     if (menuActions && !document.getElementById('btn-reset-save')) {
       this.btnResetSave = document.createElement('button');
       this.btnResetSave.id = 'btn-reset-save';
-      this.btnResetSave.className = 'btn-wood ghost';
-      this.btnResetSave.textContent = 'Reset Progres';
+      this.btnResetSave.className = 'menu-btn danger';
+      this.btnResetSave.innerHTML = '<span class="mi">↻</span><span class="ml">Reset Progres</span>';
       this.btnResetSave.addEventListener('click', () => {
         if (window.confirm('Hapus seluruh progres dan karya kain yang tersimpan?')) {
           this.callbacks.onResetProgress?.();
         }
       });
-      menuActions.appendChild(this.btnResetSave);
+      const vol = menuActions.querySelector('.menu-volume');
+      menuActions.insertBefore(this.btnResetSave, vol ? vol.nextSibling : null);
     }
     this.saritaHistoryBook = new SaritaHistoryBookUI(appRoot, {
     onStateChange: (isOpen) => {
@@ -164,6 +172,88 @@ export class UIManager {
   this.playClickTone();
   this.saritaHistoryBook?.open();
 }
+  /**
+   * V1.14 — HUD eksplorasi: identitas game (kiri atas), tombol suara & jeda
+   * (kanan atas) dan petunjuk kontrol keyboard (bawah tengah).
+   */
+  createTopHUD(appRoot) {
+    this.topHud = document.createElement('div');
+    this.topHud.id = 'sarita-top-hud';
+    this.topHud.className = 'hidden';
+    this.topHud.innerHTML = `
+      <div class="th-brand"><span class="th-sun">✺</span> SARITA SIMULATOR</div>
+      <div class="th-actions">
+        <button type="button" class="th-btn" id="th-sound" title="Suara (M)">🔊</button>
+        <button type="button" class="th-btn" id="th-pause" title="Jeda (Esc)">❚❚</button>
+      </div>`;
+    this.keyHints = document.createElement('div');
+    this.keyHints.id = 'sarita-key-hints';
+    this.keyHints.className = 'hidden';
+    this.keyHints.innerHTML = `
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Gerak</span>
+      <span><kbd>E</kbd> Interaksi</span>
+      <span><kbd>F</kbd> Periksa</span>
+      <span><kbd>Tab</kbd> Ensiklopedia</span>
+      <span><kbd>M</kbd> Suara</span>
+      <span><kbd>Esc</kbd> Jeda</span>`;
+    appRoot.appendChild(this.topHud);
+    appRoot.appendChild(this.keyHints);
+    this.topHud.querySelector('#th-sound').addEventListener('click', () => this.toggleSoundFromHUD());
+    this.topHud.querySelector('#th-pause').addEventListener('click', () => {
+      if (!this.isPaused) {
+        this.isPaused = true;
+        this.studyHudBox?.classList.add('hidden');
+        this.pauseMenu.show();
+        this.callbacks.onPauseChange?.(true);
+        this.updateTopHUD();
+      }
+    });
+    this.encyclopediaIndex = 0;
+  }
+
+  toggleSoundFromHUD() {
+    this.btnSoundToggle?.click();
+    this.updateTopHUD();
+  }
+
+  updateTopHUD() {
+    if (!this.topHud) return;
+    const show = this.gameState.currentPhase === 'Exploration' && !this.isModalActivityOpen && !this.isInspecting;
+    this.topHud.classList.toggle('hidden', !show);
+    this.keyHints.classList.toggle('hidden', !show || this.isPaused);
+    const snd = this.topHud.querySelector('#th-sound');
+    if (snd) snd.textContent = this.gameState.soundEnabled ? '🔊' : '🔇';
+  }
+
+  /** Kompas menu utama mengikuti arah kamera drone. */
+  updateCompass(headingDeg) {
+    if (!this._compassRose) this._compassRose = document.getElementById('menu-compass-rose');
+    if (this._compassRose) this._compassRose.setAttribute('transform', `rotate(${-headingDeg} 60 60)`);
+  }
+
+  syncVolumeSliders(source) {
+    document.querySelectorAll('input.sarita-music-volume, #menu-music-volume').forEach((el) => {
+      if (el !== source) el.value = source.value;
+    });
+    document.querySelectorAll('.sarita-music-volume-value, #menu-music-volume-value').forEach((el) => {
+      el.textContent = `${source.value}%`;
+    });
+  }
+
+  /** Ensiklopedia motif (tombol Tab): menjelajah kelima motif tanpa mengubah progres belajar. */
+  openEncyclopedia(step = 0) {
+    const list = SARITA_MOTIFS || [];
+    if (!list.length) return;
+    this.encyclopediaIndex = (this.encyclopediaIndex + step + list.length) % list.length;
+    this.motifInfoPanel?.open(list[this.encyclopediaIndex], null, {
+      encyclopedia: true,
+      position: this.encyclopediaIndex + 1,
+      total: list.length,
+      onPrev: () => this.openEncyclopedia(-1),
+      onNext: () => this.openEncyclopedia(1)
+    });
+  }
+
   createStudyProgressHUD(appRoot) {
     this.studyHudBox = document.createElement('aside');
     this.studyHudBox.id = 'sarita-study-hud';
@@ -216,7 +306,7 @@ export class UIManager {
       ${stages.map(([key, label], index) => {
         const done = Boolean(this.stageProgress[key]);
         const active = !done && index === activeIndex;
-        const status = done ? 'Selesai' : active ? 'Sedang berlangsung' : 'Belum dimulai';
+        const status = done ? 'Selesai' : active ? (key === 'crafting' && this.stageProgress.craftingDetail ? this.stageProgress.craftingDetail : 'Sedang berlangsung') : 'Belum dimulai';
         return `<div style="display:flex;gap:8px;align-items:center;margin:7px 0;">
           <span style="font-weight:900;color:${done ? '#8bd49b' : active ? '#ffd166' : '#a99a87'};">${done ? '✓' : active ? '◉' : '○'}</span>
           <div><div style="font-size:.79rem;font-weight:700;color:${done ? '#c8e6c9' : active ? '#ffe6b8' : '#cbbba6'};">${label}</div>
@@ -224,6 +314,8 @@ export class UIManager {
         </div>`;
       }).join('')}
       ${this.stageProgress.learning ? '' : `<div style="font-size:.7rem;color:#cbbba6;margin-top:8px;">Mulai dari Arsip Budaya, pelajari lima motif, lalu kerjakan kuis.</div>`}
+      ${this.stageProgress.galleryCount ? `<div style="font-size:.72rem;color:#e4c17c;margin-top:8px;border-top:1px solid rgba(212,163,89,.3);padding-top:6px;">Koleksi galeri: ${this.stageProgress.galleryCount}/${this.stageProgress.gallerySlots || 7} kain dipajang</div>` : ''}
+      ${this.stageProgress.repeatDetail ? `<div style="font-size:.68rem;color:#cbbba6;margin-top:3px;">${this.stageProgress.repeatDetail}</div>` : ''}
     `;
   }
 
@@ -279,6 +371,7 @@ export class UIManager {
 
   setModalActivityState(isOpen) {
     this.isModalActivityOpen = Boolean(isOpen);
+    queueMicrotask(() => this.updateTopHUD());
     if (this.isModalActivityOpen) {
       this.crosshair.hide();
       this.inventoryPanel.hide();
@@ -288,8 +381,8 @@ export class UIManager {
       this.callbacks.onModalActivityChange?.(true);
     } else if (this.gameState.currentPhase === 'Exploration' && !this.isPaused && !this.isInspecting) {
       this.crosshair.show();
-      this.inventoryPanel.show();
-      this.preparationPanel.show();
+      this.inventoryPanel.hide();
+      this.preparationPanel.hide();
       this.setStudyHUDVisible(this.inStudyRoom);
       this.callbacks.onModalActivityChange?.(false);
     }
@@ -308,8 +401,29 @@ export class UIManager {
 
     document.getElementById('btn-start-game')?.addEventListener('click', () => {
       this.playClickTone();
-      this.enterExplorationPhase();
+      // V1.14: transisi halus (fade) dari panorama drone ke sudut pandang pemain
+      const fade = document.getElementById('scene-fade');
+      if (!fade) return this.enterExplorationPhase();
+      fade.classList.add('on');
+      window.setTimeout(() => {
+        this.enterExplorationPhase();
+        window.setTimeout(() => fade.classList.remove('on'), 120);
+      }, 420);
     });
+
+    const vol = document.getElementById('menu-music-volume');
+    const volOut = document.getElementById('menu-music-volume-value');
+    if (vol) {
+      const init = Math.round((this.callbacks.getMusicVolume?.() ?? 0.55) * 100);
+      vol.value = String(init);
+      if (volOut) volOut.textContent = `${init}%`;
+      vol.addEventListener('input', () => {
+        const v = Number(vol.value) / 100;
+        if (volOut) volOut.textContent = `${vol.value}%`;
+        this.callbacks.onMusicVolume?.(v);
+        this.syncVolumeSliders?.(vol);
+      });
+    }
 
     document.getElementById('btn-how-to-play')?.addEventListener('click', () => {
       this.playClickTone();
@@ -374,7 +488,25 @@ export class UIManager {
         return;
       }
 
+      if (e.code === 'Tab' && this.gameState.currentPhase === 'Exploration' && !this.isPaused) {
+        e.preventDefault();
+        if (this.motifInfoPanel?.isOpen && this.motifInfoPanel.encyclopediaMode) {
+          this.motifInfoPanel.close();
+        } else if (!this.isModalActivityOpen && !this.isInspecting) {
+          this.openEncyclopedia(0);
+        }
+        return;
+      }
+      if (e.code === 'KeyM' && !e.repeat && this.gameState.currentPhase === 'Exploration' &&
+          !(e.target && e.target.closest && e.target.closest('input, textarea'))) {
+        this.toggleSoundFromHUD();
+        return;
+      }
       if (e.code === 'Escape' || e.key === 'Escape') {
+        if (this.callbacks.onEscapeModal?.()) {
+          e.preventDefault();
+          return;
+        }
         if (this.quizPanel?.isOpen) {
           e.preventDefault();
           this.quizPanel.hide();
@@ -428,16 +560,15 @@ export class UIManager {
 
     const startBtn = document.getElementById('btn-start-game');
     if (startBtn) {
-      startBtn.textContent = this.callbacks.hasSavedProgress?.()
-        ? 'Lanjutkan Permainan'
-        : 'Start Game';
+      const label = this.callbacks.hasSavedProgress?.() ? 'Lanjutkan Permainan' : 'Mulai Permainan (Start)';
+      startBtn.innerHTML = `<span class="mi">▶</span><span class="ml">${label}</span>`;
     }
 
     if (isExploration && !this.isModalActivityOpen) {
       this.crosshair.show();
       this.interactionPrompt.showHUD();
-      this.inventoryPanel.show();
-      this.preparationPanel.show();
+      this.inventoryPanel.hide();
+      this.preparationPanel.hide();
       this.setStudyHUDVisible(this.inStudyRoom);
     } else if (!isExploration) {
       this.crosshair.hide();
@@ -454,9 +585,10 @@ export class UIManager {
 
     const soundOn = Boolean(this.gameState.soundEnabled);
     if (this.btnSoundToggle) {
-      this.btnSoundToggle.textContent = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+      this.btnSoundToggle.innerHTML = `<span class="mi">${soundOn ? '🔊' : '🔇'}</span><span class="ml">${soundOn ? 'Suara: Aktif (Sound: On)' : 'Suara: Mati (Sound: Off)'}</span><span class="toggle${soundOn ? ' on' : ''}"><b></b></span>`;
       this.btnSoundToggle.setAttribute('aria-pressed', String(soundOn));
     }
+    this.updateTopHUD?.();
   }
 
   onInspectStateChanged(isOpen) {
@@ -470,8 +602,8 @@ export class UIManager {
       this.interactionPrompt.setPointerLocked(true);
     } else if (this.gameState.currentPhase === 'Exploration' && !this.isPaused && !this.isModalActivityOpen) {
       this.crosshair.show();
-      this.inventoryPanel.show();
-      this.preparationPanel.show();
+      this.inventoryPanel.hide();
+      this.preparationPanel.hide();
       this.setStudyHUDVisible(this.inStudyRoom);
     }
   }
@@ -489,15 +621,17 @@ export class UIManager {
       this.studyHudBox?.classList.add('hidden');
       this.pauseMenu.show();
       this.callbacks.onPauseChange?.(true);
+      this.updateTopHUD();
     }
   }
 
   resumeFromPause() {
     this.isPaused = false;
+    queueMicrotask(() => this.updateTopHUD());
     this.pauseMenu.hide();
     if (this.gameState.currentPhase === 'Exploration' && !this.isInspecting && !this.isModalActivityOpen) {
-      this.inventoryPanel.show();
-      this.preparationPanel.show();
+      this.inventoryPanel.hide();
+      this.preparationPanel.hide();
       this.setStudyHUDVisible(this.inStudyRoom);
     }
     this.callbacks.onPauseChange?.(false);
@@ -505,6 +639,8 @@ export class UIManager {
   }
 
   updateTargetHUD(scanResult) {
+    this.interactionPrompt.hideKeyPrompt?.();
+    this.setSimKeyHints(false);
     if (
       this.gameState.currentPhase !== 'Exploration' ||
       this.isPaused ||
@@ -537,8 +673,76 @@ export class UIManager {
     }
   }
 
-  updateHeldItemHUD(heldObject) {
-    this.interactionPrompt.setHeldObject(heldObject);
+  updateHeldItemHUD(heldObject, hint) {
+    this.interactionPrompt.setHeldObject(heldObject, hint);
+  }
+
+  /**
+   * HUD mode simulasi First Person: nama objek di crosshair + instruksi aksi.
+   * Dipanggil tiap frame saat ProductionSimulation aktif (menggantikan
+   * updateTargetHUD yang hanya membaca interactable dunia).
+   */
+  updateSimulationHUD(info) {
+    if (this.gameState.currentPhase !== 'Exploration' || this.isPaused || this.isInspecting) {
+      this.crosshair.setTargeted(false);
+      this.interactionPrompt.hideKeyPrompt();
+      return;
+    }
+    this.setSimKeyHints(true);
+    // Instruksi panjang ada di panel kiri atas; di tengah hanya chip singkat dekat objek.
+    this.interactionPrompt.setPrompt('', '');
+    if (!info) {
+      this.crosshair.setTargeted(false);
+      this.interactionPrompt.hideKeyPrompt();
+      return;
+    }
+    this.crosshair.show();
+    this.crosshair.setTargeted(Boolean(info.targeted));
+    if (info.targeted) {
+      const { key, text } = this.shortenActionPrompt(info.text);
+      this.interactionPrompt.setKeyPrompt(key, text, 'action');
+    } else if (info.waiting) {
+      this.interactionPrompt.setKeyPrompt('', 'Tunggu proses berjalan…', 'wait');
+    } else if (info.wrong) {
+      this.interactionPrompt.setKeyPrompt('', `${info.name} — bukan untuk langkah ini`, 'wrong');
+    } else if (info.holding) {
+      this.interactionPrompt.setKeyPrompt('R', `Kembalikan ${info.holding} · arahkan ke ${info.allowedName}`, 'hint');
+    } else if (info.allowedName) {
+      this.interactionPrompt.setKeyPrompt('', `Arahkan ke ${info.allowedName}`, 'hint');
+    } else {
+      this.interactionPrompt.hideKeyPrompt();
+    }
+  }
+
+  /** "Tekan E untuk mengaduk dengan sendok besi (1/3)" → { key:'E', text:'Aduk dengan sendok besi (1/3)' } */
+  shortenActionPrompt(text = '') {
+    let key = 'E';
+    let t = String(text);
+    const hold = t.match(/^Tahan E[^,]*?untuk\s+(.*)$/i);
+    if (hold) {
+      key = 'Tahan E';
+      t = hold[1].replace(/^mengoles\s+/i, 'Oles ');
+    } else {
+      t = t.replace(/^Tekan E untuk\s+/i, '');
+    }
+    const VERBS = {
+      mengaduk: 'Aduk', menyalakan: 'Nyalakan', memasang: 'Pasang', menuang: 'Tuang', memasukkan: 'Masukkan',
+      menumbuk: 'Tumbuk', memindahkan: 'Pindahkan', mencampurkan: 'Campurkan', meletakkan: 'Letakkan',
+      menyiapkan: 'Siapkan', mengambil: 'Ambil', mencelupkan: 'Celupkan', menjemur: 'Jemur',
+      membentangkan: 'Bentangkan', merapikan: 'Rapikan', menggambar: 'Gambar', meratakan: 'Ratakan',
+      mendekatkan: 'Dekatkan', memeriksa: 'Periksa', menggunakan: 'Gunakan', mengoles: 'Oles'
+    };
+    t = t.replace(/^(\S+)/, (w) => VERBS[w.toLowerCase()] || (w.charAt(0).toUpperCase() + w.slice(1)));
+    return { key, text: t };
+  }
+
+  /** Petunjuk tombol bawah: versi eksplorasi atau versi simulasi produksi. */
+  setSimKeyHints(sim) {
+    if (!this.keyHints || this._simHints === sim) return;
+    this._simHints = sim;
+    this.keyHints.innerHTML = sim
+      ? `<span><kbd>E</kbd> Aksi</span><span><kbd>R</kbd> Kembalikan</span><span><kbd>H</kbd> Detail Panel</span><span><kbd>Q</kbd> Keluar</span><span><kbd>M</kbd> Suara</span><span><kbd>Esc</kbd> Jeda</span>`
+      : `<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Gerak</span><span><kbd>E</kbd> Interaksi</span><span><kbd>F</kbd> Periksa</span><span><kbd>Tab</kbd> Ensiklopedia</span><span><kbd>M</kbd> Suara</span><span><kbd>Esc</kbd> Jeda</span>`;
   }
 
   showEnvironmentNotice(message, durationMs = 4500) {
@@ -642,6 +846,9 @@ export class UIManager {
   }
 
   startAmbientAudio() {
+    // V1.14: nada ambient lama diganti musik latar asli di AudioSystem.
+    return;
+    // eslint-disable-next-line no-unreachable
     this.ensureAudioContext();
     if (!this.audioCtx || this.ambientInterval) return;
 

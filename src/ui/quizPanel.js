@@ -170,28 +170,35 @@ export class QuizPanelUI {
     const total = this.questions.length;
     const item = this.questions[this.currentIndex];
     const progress = ((this.currentIndex + (this.answered ? 1 : 0)) / total) * 100;
+    const steps = this.questions.map((_, i) => {
+      const a = this.answers[i];
+      const cls = i === this.currentIndex ? 'current' : a ? (a.correct ? 'ok' : 'bad') : '';
+      return `<li class="${cls}" title="Soal ${i + 1}"><span>${i + 1}</span></li>`;
+    }).join('');
     const imageHTML = item.image
-      ? `<img src="${this.resolveAssetUrl(item.image)}" alt="${item.imageAlt || 'Ilustrasi motif'}" style="display:block; width:min(190px,55vw); max-height:190px; object-fit:contain; margin:0 auto 16px; padding:8px; background:#fff5df; border:2px solid #c99b55; border-radius:10px;">`
+      ? `<figure class="sq-figure"><img src="${this.resolveAssetUrl(item.image)}" alt="${item.imageAlt || 'Ilustrasi motif'}"></figure>`
       : '';
     this.card.innerHTML = `
-      <header style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
-        <span style="padding:6px 12px; border-radius:999px; background:#652b22; border:1px solid #c99b55; color:#ffda8b; font-size:.78rem; font-weight:800; letter-spacing:.04em;">EVALUASI PEMAHAMAN KAIN SARITA</span>
-        <button id="btn-quiz-exit" class="btn-wood ghost" type="button">Tutup</button>
+      <div class="sq-border" aria-hidden="true"></div>
+      <header class="sq-head">
+        <span class="sq-badge">✺ Evaluasi Pemahaman Kain Sarita</span>
+        <button id="btn-quiz-exit" class="btn-wood ghost small" type="button">✕ Tutup</button>
       </header>
-      <div style="display:flex; justify-content:space-between; color:#e9c98d; font-weight:700; font-size:.88rem; margin-bottom:8px;">
-        <span>Soal ${this.currentIndex + 1} / ${total} · ${item.type}</span><span>Benar: ${this.score}</span>
+      <ol class="sq-steps" aria-label="Kemajuan kuis">${steps}</ol>
+      <div class="sq-meta">
+        <span>Soal <b>${this.currentIndex + 1}</b> / ${total} · ${item.type}</span>
+        <span class="sq-score">✔ Benar: <b>${this.score}</b></span>
       </div>
-      <div style="height:9px; background:#392319; border-radius:99px; overflow:hidden; margin-bottom:20px;">
-        <div class="sarita-quiz-progress" style="height:100%; width:${progress}%; background:linear-gradient(90deg,#9d342b,#e4b45e); transition:width .2s;"></div>
-      </div>
+      <div class="sq-bar"><div class="sarita-quiz-progress" style="width:${progress}%"></div></div>
       ${imageHTML}
-      <h2 style="font-size:clamp(1.05rem,2.5vw,1.35rem); color:#fff1d4; line-height:1.5; margin:0 0 18px;">${item.question}</h2>
-      <div id="quiz-options" style="display:grid; gap:10px;">
-        ${item.options.map((option, index) => `<button type="button" class="btn-wood quiz-option-btn" data-idx="${index}" style="width:100%; text-align:left; white-space:normal; line-height:1.45; padding:13px 15px; border:1px solid #8e6840;">${String.fromCharCode(65 + index)}. ${option}</button>`).join('')}
+      <h2 class="sq-question">${item.question}</h2>
+      <div id="quiz-options" class="sq-options" role="listbox">
+        ${item.options.map((option, index) => `<button type="button" class="quiz-option-btn sq-option" data-idx="${index}"><span class="sq-letter">${String.fromCharCode(65 + index)}</span><span class="sq-text">${option}</span></button>`).join('')}
       </div>
-      <div id="quiz-feedback" aria-live="polite" style="margin-top:14px;"></div>
-      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
-        <button id="btn-quiz-next" class="btn-wood primary" type="button" disabled style="opacity:.5;">${this.currentIndex === total - 1 ? 'Lihat Hasil' : 'Lanjut ke Soal Berikutnya'}</button>
+      <div id="quiz-feedback" aria-live="polite"></div>
+      <div class="sq-foot">
+        <span class="sq-hint">${this.answered ? '' : 'Pilih salah satu jawaban untuk melanjutkan.'}</span>
+        <button id="btn-quiz-next" class="btn-wood primary" type="button" disabled>${this.currentIndex === total - 1 ? 'Lihat Hasil ✓' : 'Soal Berikutnya →'}</button>
       </div>
     `;
     this.card.querySelector('#btn-quiz-exit')?.addEventListener('click', () => this.hide());
@@ -204,6 +211,7 @@ export class QuizPanelUI {
         this.currentIndex += 1;
         this.answered = false;
         this.renderQuestionView();
+        this.card.scrollTop = 0;
       } else this.renderResultView();
     });
   }
@@ -218,26 +226,28 @@ export class QuizPanelUI {
     this.card.querySelectorAll('.quiz-option-btn').forEach((button) => {
       const index = Number(button.dataset.idx);
       button.disabled = true;
-      button.style.opacity = index === item.answerIndex || index === chosenIndex ? '1' : '.58';
-      if (index === item.answerIndex) {
-        button.style.background = 'rgba(37,112,65,.85)';
-        button.style.borderColor = '#8bd49b';
-      } else if (index === chosenIndex) {
-        button.style.background = 'rgba(145,42,38,.9)';
-        button.style.borderColor = '#ef9b8d';
-      }
+      if (index === chosenIndex) button.classList.add('selected');
+      if (index === item.answerIndex) button.classList.add('correct');
+      else if (index === chosenIndex) button.classList.add('wrong');
+      else button.classList.add('dim');
     });
     const feedback = this.card.querySelector('#quiz-feedback');
     feedback.innerHTML = `
-      <div style="padding:13px 15px; border-radius:10px; border:1px solid ${correct ? '#78bd85' : '#d98579'}; background:${correct ? 'rgba(37,112,65,.2)' : 'rgba(145,42,38,.2)'};">
-        <strong style="color:${correct ? '#9ee0a9' : '#ffb0a2'};">${correct ? 'Jawaban benar!' : 'Jawaban belum tepat.'}</strong>
-        <p style="margin:6px 0 0; line-height:1.5; color:#f4e7d2;">${item.explanation}</p>
+      <div class="sq-feedback ${correct ? 'ok' : 'bad'}">
+        <strong>${correct ? '✔ Jawaban benar!' : '✖ Jawaban belum tepat.'}</strong>
+        <p>${item.explanation}</p>
       </div>`;
+    const step = this.card.querySelectorAll('.sq-steps li')[this.currentIndex];
+    step?.classList.add(correct ? 'ok' : 'bad');
+    const scoreEl = this.card.querySelector('.sq-score b');
+    if (scoreEl) scoreEl.textContent = String(this.score);
+    const hint = this.card.querySelector('.sq-hint');
+    if (hint) hint.textContent = '';
     const next = this.card.querySelector('#btn-quiz-next');
     next.disabled = false;
-    next.style.opacity = '1';
     const progressBar = this.card.querySelector('.sarita-quiz-progress');
     if (progressBar) progressBar.style.width = `${((this.currentIndex + 1) / this.questions.length) * 100}%`;
+    feedback.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }
 
   renderResultView() {
@@ -249,8 +259,9 @@ export class QuizPanelUI {
     const result = { score: this.score, wrong: total - this.score, total, percentage, passed: percentage >= 60 };
     this.callbacks.onQuizCompleted?.(result);
     this.card.innerHTML = `
+      <div class="sq-border" aria-hidden="true"></div>
       <div style="text-align:center; padding:12px 4px;">
-        <span style="display:inline-block; padding:6px 14px; border-radius:99px; background:#652b22; border:1px solid #c99b55; color:#ffdc9a; font-weight:800; font-size:.78rem;">EVALUASI SELESAI</span>
+        <span class="sq-badge">✺ Evaluasi Selesai</span>
         <h2 style="color:#ffe6b8; font-size:1.5rem; margin:16px 0 8px;">Hasil Evaluasi Kain Sarita</h2>
         <div style="font-size:clamp(2.4rem,7vw,4rem); color:#f0c574; font-weight:900; line-height:1.2;">${percentage}<span style="font-size:1.2rem;">/100</span></div>
         <p style="color:#eadcc8; margin:10px 0 18px;">${this.score} jawaban benar · ${total - this.score} jawaban salah · ${percentage}% pemahaman</p>

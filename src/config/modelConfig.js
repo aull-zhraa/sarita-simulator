@@ -6,6 +6,30 @@
 
 export const MODEL_BASE_PATH = 'models/';
 
+/** Model alat dan bahan produksi (GLB di public/models/). */
+export const PROP_MODEL_FILES = {
+  'obj-blacu': 'kain_blacu.glb',
+  'obj-sandalwood-bark': 'kulit_kayu_cendana.glb',
+  'obj-gambir': 'gambir.glb',
+  'obj-slaked-lime': 'kapur_sirih.glb',
+  'obj-bangle': 'bangle.glb',
+  'obj-turmeric': 'temulawak.glb',
+  'obj-betel-leaf': 'daun_sirih.glb',
+  'obj-bilante-leaf': 'daun_bilante.glb',
+  'obj-wooden-spoon': 'sendok_kayu.glb',
+  'obj-strainer': 'saringan.glb',
+  'obj-bucket': 'ember.glb',
+  'obj-pestle': 'alat_penumbuk.glb',
+  'obj-scissors': 'gunting.glb',
+  'obj-pan': 'wajan.glb',
+  'obj-metal-spoon': 'sendok_besi.glb',
+  'obj-plate': 'piring.glb',
+  'obj-bamboo': 'bambu_kecil.glb',
+  'obj-pencil': 'pensil.glb',
+  'obj-pot': 'panci.glb'
+};
+
+
 export const MODEL_FILES = {
   rumahInformasi: 'rumah_informasi.glb',
   rumahProduksi: 'rumah_produksi_tenun.glb',
@@ -21,6 +45,8 @@ export const MODEL_PLACEMENTS = {
 
 export const NPC_MODEL_CONFIG = {
   scale: 1,
+  // V1.12: tinggi Ne' Rante dinormalisasi agar proporsional dengan tinggi mata pemain (1.56 m).
+  targetHeight: 1.58,
   autoFitIfOutOfRange: true,
   yOffset: 0,
   yawOffsetDeg: 0,
@@ -31,7 +57,7 @@ export const NPC_MODEL_CONFIG = {
     talk: 'Explaining_Gesture',
     point: 'Pointing_Loom'
   },
-  pointKeywords: ['alat tenun', 'gedogan', 'papan tutorial', 'meja motif']
+  pointKeywords: ['alat pewarna', 'kain blacu', 'pengantik', 'cendana', 'rak pengering', 'meja lukis']
 };
 
 export const WALK_CONFIG = {
@@ -73,18 +99,39 @@ export const MODEL_NODES = {
     blockingGroups: ['Wall_Collider', 'Pillar_Collider'],
     walkMeshPatterns: ['^Floor_Plank_\\d+$', '^Stair_Tread_\\d+$'],
     extraBlockers: [
-      { match: '^Weaving_Loom_Main\$' }, { match: '^Dye_Workbench$' }, { match: '^Drying_Rack_Interior$' },
+      { match: '^Dye_Workbench$' }, { match: '^Drying_Rack_Interior$' },
       { match: '^Elder_Table$' }, { match: '^Elder_Chair$' },
-      { match: '^Dye_Vat_' }, { match: '^Drying_Rack_Exterior$' }, { match: '^Spinning_Tool$' },
+      { match: '^Dye_Vat_' }, { match: '^Drying_Rack_Exterior$' },
       { match: '^Bamboo_Spool_Rack\$' }, { match: '^Mortar_Stone_Base$' }, { match: '^Exterior_Low_Bench$' }
     ],
-    hideNodes: ['Elder_Standing_Marker'],
+    hideNodes: [
+      'Elder_Standing_Marker',
+      'Interior_Weaving',
+      'Thread_Basket_01',
+      'Spinning_Tool',
+      'Thread_Sample_Yellow',
+      'Thread_Sample_Red',
+      'Thread_Sample_Blue',
+      'Bamboo_Spool_Rack',
+      'Drying_Rack_Interior',
+      'Dye_Workbench',
+      'Elder_Table',
+      // V1.13: kain sampel bawaan yang terhampar di area kerja (dulu di atas Dye_Workbench)
+      // dihapus agar area pembuatan kain bersih sebelum pemain mulai.
+      'Fabric_Sample_02'
+    ],
     occluderGroups: ['Walls'],
     keepNodes: [],
     interiorNode: 'Floor',
     npcMarker: 'Elder_Standing_Marker',
-    prepTable: { x: 0.95, z: -2.45, width: 1.38, depth: 1.95, yaw: 0 },
-    storageTable: { x: -1.95, z: 2.8, width: 1.25, depth: 1.85, yaw: Math.PI / 2 },
+    // Dua meja persediaan dibuat berdampingan dengan ukuran identik.
+    // V1.12: jarak antarmeja diperlebar (±0.75 m) dan meja digeser menjauhi
+    // Meja Kerja Produksi agar ada lorong berdiri yang nyaman bagi pemain.
+    materialTable: { x: 0.0, z: 0.05, width: 1.65, depth: 1.5, yaw: 0 },
+    toolTable: { x: 2.4, z: 0.05, width: 1.65, depth: 1.5, yaw: 0 },
+    // Meja proses awal memakai kembali area meja lama di dekat Ne' Rante.
+    prepTable: { x: -2.65, z: -0.55, width: 1.65, depth: 1.25, yaw: 0 },
+    storageTable: { x: 0.0, z: 0.05, width: 1.65, depth: 1.5, yaw: 0 },
     tutorialBoard: { x: -3.275, z: -2.2, y: 1.75, width: 2.0, height: 0.92, yaw: Math.PI / 2 },
     interiorLight: { x: 0, y: 4.3, z: -0.6 }
   },
@@ -106,7 +153,16 @@ export const MODEL_NODES = {
     displayPattern: '^Display_Assembly_(\\d+)\$',
     clothSlotPrefix: 'Sarita_Cloth_Display_',
     infoPanel: 'Information_Panel',
-    interiorLight: { x: 0, y: 4.9, z: 0 }
+    interiorLight: { x: 0, y: 4.9, z: 0 },
+    // V1.13: pintu masuk dibuka penuh. Mesh & collider penghalang dihapus;
+    // balok dinding yang melintang di depan pintu dipotong di kedua kusen.
+    entrance: {
+      remove: ['Entrance_Threshold_Sill'],
+      splitAtDoor: ['Wall_Front_Ochre_Rail_Mid'],
+      doorJambs: ['Entrance_Jamb_L', 'Entrance_Jamb_R']
+    },
+    // V1.13: lampu interior hangat (jumlah titik di sepanjang aula)
+    interiorLamps: { count: 4, heightAboveFloor: 2.75, color: 0xffd29a, intensity: 9, distance: 10, decay: 1.3 }
   }
 };
 

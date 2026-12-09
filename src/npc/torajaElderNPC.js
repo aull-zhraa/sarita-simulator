@@ -82,7 +82,13 @@ export class TorajaElderNPC {
     // Periksa tinggi nyata model. Tinggi manusia wajar 1.2–1.9 m.
     let box = new THREE.Box3().setFromObject(model);
     let height = box.max.y - box.min.y;
-    if (cfg.autoFitIfOutOfRange && (height < 1.2 || height > 1.9) && height > 0) {
+    if (cfg.targetHeight && height > 0 && Math.abs(height - cfg.targetHeight) > 0.01) {
+      // Normalisasi tinggi agar proporsional dengan kamera First Person (lihat PLAYER_CONFIG.eyeHeight)
+      model.scale.multiplyScalar(cfg.targetHeight / height);
+      model.updateMatrixWorld(true);
+      box = new THREE.Box3().setFromObject(model);
+      height = box.max.y - box.min.y;
+    } else if (cfg.autoFitIfOutOfRange && (height < 1.2 || height > 1.9) && height > 0) {
       const fit = 1.55 / height;
       console.warn(`[NPC] Tinggi model ${height.toFixed(2)} m di luar kisaran wajar; skala disesuaikan x${fit.toFixed(2)}.`);
       model.scale.multiplyScalar(fit);
@@ -104,6 +110,17 @@ export class TorajaElderNPC {
     this.group.add(model);
     this.model = model;
     this.modelHeight = height;
+    // Tulang untuk gerak prosedural tambahan (kepala menoleh, tubuh bergoyang ringan)
+    this.bones = {};
+    model.traverse((o) => {
+      if (!o.isBone) return;
+      if (o.name === 'Head' && !this.bones.head) this.bones.head = o;
+      if (o.name === 'Neck' && !this.bones.neck) this.bones.neck = o;
+      if (o.name === 'Chest' && !this.bones.chest) this.bones.chest = o;
+    });
+    this.lookYaw = 0;
+    this.lookPitch = 0;
+    this.talkPhase = 0;
 
     // Animasi: hanya yang benar-benar ada di file
     if (animations.length > 0) {
@@ -206,9 +223,9 @@ export class TorajaElderNPC {
       interactionType: 'npc',
       canPickUp: false,
       canInspect: false,
-      interactionDistance: 4.5,
+      interactionDistance: 3.0,
       mesh: this.group,
-      promptText: 'Tekan E untuk berbicara dengan Ne’ Rante (Tutorial Menenun)',
+      promptText: 'Tekan E untuk berbicara dengan Ne’ Rante (panduan membuat kain Sarita)',
       onInteract: () => {
         const ctx = options.getContext?.() || {};
         this.openDialog(ctx);
@@ -222,7 +239,11 @@ export class TorajaElderNPC {
       quizCompleted: Boolean(ctx.quizCompleted),
       preparationCompleted: Boolean(ctx.preparationCompleted),
       finishingCompleted: Boolean(ctx.finishingCompleted),
-      displayedInGallery: Boolean(ctx.clothDisplayedInGallery)
+      displayedInGallery: Boolean(ctx.clothDisplayedInGallery),
+      tutorialCompleted: Boolean(ctx.tutorialCompleted),
+      galleryCount: Number(ctx.galleryCount) || 0,
+      clothNumber: Number(ctx.clothNumber) || 1,
+      productionStep: Number(ctx.productionStep) || 0
     });
 
     if (typeof this.dialogPanel.open === 'function') {
@@ -245,6 +266,8 @@ export class TorajaElderNPC {
   startTalking() {
     this.talking = true;
     this.pointing = false;
+    this._lastPage = 0;
+    this._lastPages = this.dialogPanel?.pages;
     if (!this.mixer) return;
     const greet = this.getAction('greet');
     const talk = this.getAction('talk');
@@ -255,23 +278,70 @@ export class TorajaElderNPC {
     }
   }
 
-  /** Selaraskan gerakan dengan isi halaman dialog: menunjuk alat tenun bila teks menyebutnya. */
+  /**
+   * Selaraskan gerakan dengan isi halaman dialog. Setiap pergantian halaman
+   * memicu gerakan tangan baru: menunjuk bila teks menyebut alat/bahan,
+   * menjelaskan (gerak tangan) untuk penjelasan biasa.
+   */
   syncGestureWithDialog() {
     const panel = this.dialogPanel;
-    const page = panel?.pages?.[panel.pageIndex];
+    const index = panel?.pageIndex ?? 0;
+    if (this._lastPage === index && this._lastPages === panel?.pages) return;
+    const greet = this.getAction('greet');
+    if (this.currentAction === greet && greet?.isRunning()) return;
+    this._lastPage = index;
+    this._lastPages = panel?.pages;
+    const page = panel?.pages?.[index];
     const text = String(page?.text || '').toLowerCase();
-    const wantsPoint = NPC_MODEL_CONFIG.pointKeywords.some((k) => text.includes(k));
+    const wantsPoint = page?.gesture === 'point' || NPC_MODEL_CONFIG.pointKeywords.some((k) => text.includes(k));
     const point = this.getAction('point');
     const talk = this.getAction('talk');
-    // Jangan menimpa animasi salam yang masih berjalan
-    if (this.currentAction === this.getAction('greet') && this.currentAction.isRunning()) return;
-    if (wantsPoint && point && !this.pointing) {
+    if (wantsPoint && point) {
       this.pointing = true;
-      this.playAction(point);
-    } else if (!wantsPoint && this.pointing) {
+      // menunjuk sekali, lalu kembali menjelaskan
+      this.playAction(point, { once: true, onDone: () => this.talking && this.playAction(talk || this.getAction('idle')) });
+    } else {
       this.pointing = false;
-      this.playAction(talk || this.getAction('idle'));
+      if (talk) {
+        this.currentAction = null; // paksa ulang agar gerak tangan dimulai lagi per halaman
+        this.playAction(talk);
+      }
     }
+  }
+
+  /** Gerak prosedural tambahan di atas animasi klip: kepala menoleh ke pemain, tubuh bernapas. */
+  applyProceduralMotion(dt, elapsed, playerPosition) {
+    if (!this.bones?.head || !playerPosition) return;
+    const head = this.bones.head;
+    // arah pemain dalam ruang lokal grup NPC
+    const local = this.group.worldToLocal(playerPosition.clone());
+    const near = local.lengthSq() < 25;
+    const targetYaw = near ? THREE.MathUtils.clamp(Math.atan2(local.x, local.z), -0.6, 0.6) : 0;
+    const headWorldY = this.group.position.y + (this.modelHeight || 1.55) * 0.92;
+    const dy = playerPosition.y - headWorldY;
+    const targetPitch = near ? THREE.MathUtils.clamp(-Math.atan2(dy, Math.hypot(local.x, local.z)), -0.25, 0.25) : 0;
+    const k = Math.min(1, dt * 4);
+    this.lookYaw += (targetYaw - this.lookYaw) * k;
+    this.lookPitch += (targetPitch - this.lookPitch) * k;
+    this.talkPhase += dt * (this.talking ? 6 : 1.2);
+    const nod = this.talking ? Math.sin(this.talkPhase) * 0.05 : Math.sin(this.talkPhase) * 0.015;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.lookPitch * 0.6 + nod, this.lookYaw, this.talking ? Math.sin(this.talkPhase * 0.5) * 0.04 : 0, 'YXZ'));
+    head.quaternion.multiply(q);
+    this._headOff = q;
+    if (this.bones.chest) {
+      const sway = this.talking ? Math.sin(this.talkPhase * 0.5) * 0.03 : Math.sin(elapsed * 1.6) * 0.012;
+      const cq = new THREE.Quaternion().setFromEuler(new THREE.Euler(sway * 0.5, sway, 0));
+      this.bones.chest.quaternion.multiply(cq);
+      this._chestOff = cq;
+    }
+  }
+
+  /** Lepas offset prosedural frame sebelumnya agar tidak terakumulasi. */
+  undoProceduralMotion() {
+    if (this._headOff && this.bones?.head) this.bones.head.quaternion.multiply(this._headOff.clone().invert());
+    if (this._chestOff && this.bones?.chest) this.bones.chest.quaternion.multiply(this._chestOff.clone().invert());
+    this._headOff = null;
+    this._chestOff = null;
   }
 
   update(delta, elapsed, playerPosition) {
@@ -279,17 +349,20 @@ export class TorajaElderNPC {
     const dt = delta || 0.016;
 
     if (this.mixer) {
+      this.undoProceduralMotion();
       this.mixer.update(dt);
       if (this.talking) {
         if (this.dialogPanel && this.dialogPanel.isOpen === false) {
           // Dialog ditutup -> kembali ke animasi diam
           this.talking = false;
           this.pointing = false;
+          this._lastPage = null;
           this.playIdle();
         } else {
           this.syncGestureWithDialog();
         }
       }
+      this.applyProceduralMotion(dt, elapsed || 0, playerPosition);
     } else if (!this.usesModel) {
       // Karakter cadangan: gerakan bernapas halus
       this.group.position.y = this.baseY + Math.sin((elapsed || 0) * 1.8) * 0.01;

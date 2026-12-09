@@ -23,11 +23,23 @@ export class FirstPersonControls {
     this.onMouseMove = this.handleMouseMove.bind(this);
     this.onPointerLockChange = this.handlePointerLockChange.bind(this);
     this.onCanvasClick = this.handleCanvasClick.bind(this);
+    this.onWindowBlur = this.handleWindowBlur.bind(this);
+    this.onMouseDown = (e) => {
+      if (this.enabled && this.isLocked && e.button === 0) this.callbacks.onPrimaryMouse?.(true);
+    };
+    this.onMouseUp = (e) => {
+      if (e.button === 0) this.callbacks.onPrimaryMouse?.(false);
+    };
+    this.onVisibilityChange = this.handleVisibilityChange.bind(this);
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onWindowBlur);
     document.addEventListener('mousemove', this.onMouseMove);
+    document.addEventListener('mousedown', this.onMouseDown);
+    document.addEventListener('mouseup', this.onMouseUp);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.domElement.addEventListener('click', this.onCanvasClick);
   }
 
@@ -75,6 +87,23 @@ export class FirstPersonControls {
     }
   }
 
+  handleWindowBlur() {
+    this.resetKeys();
+    this.callbacks.onInteractPrimaryRelease?.();
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden) {
+      this.resetKeys();
+    }
+  }
+
+  isTypingTarget(target) {
+    return Boolean(target?.closest?.(
+      'input, textarea, select, button, a, [contenteditable="true"], [role="textbox"]'
+    ));
+  }
+
   handlePointerLockChange() {
     this.isLocked = document.pointerLockElement === this.domElement;
     if (!this.isLocked) {
@@ -95,21 +124,29 @@ export class FirstPersonControls {
   handleKeyDown(event) {
     if (!this.enabled) return;
 
+    // Jangan gerakkan pemain atau jalankan aksi game saat fokus berada pada
+    // kontrol antarmuka seperti tombol, formulir, atau kolom teks.
+    if (this.isTypingTarget(event.target)) return;
+
     switch (event.code) {
       case 'KeyW':
       case 'ArrowUp':
+        event.preventDefault();
         this.keys.forward = true;
         break;
       case 'KeyS':
       case 'ArrowDown':
+        event.preventDefault();
         this.keys.backward = true;
         break;
       case 'KeyA':
       case 'ArrowLeft':
+        event.preventDefault();
         this.keys.left = true;
         break;
       case 'KeyD':
       case 'ArrowRight':
+        event.preventDefault();
         this.keys.right = true;
         break;
       case 'ShiftLeft':
@@ -117,18 +154,32 @@ export class FirstPersonControls {
         this.keys.sprint = true;
         break;
       case 'KeyE':
+        event.preventDefault();
         if (!event.repeat) {
           this.callbacks.onInteractPrimary?.();
         }
         break;
       case 'KeyF':
+        event.preventDefault();
         if (!event.repeat) {
           this.callbacks.onInteractInspect?.();
         }
         break;
       case 'KeyR':
+        event.preventDefault();
         if (!event.repeat) {
           this.callbacks.onReturnItem?.();
+        }
+        break;
+      case 'KeyQ':
+        if (!event.repeat) {
+          this.callbacks.onExitStation?.();
+        }
+        break;
+      case 'KeyH':
+        // V1.15: sembunyikan/tampilkan detail panel instruksi simulasi
+        if (!event.repeat) {
+          this.callbacks.onToggleHudDetail?.();
         }
         break;
       default:
@@ -138,6 +189,9 @@ export class FirstPersonControls {
 
   handleKeyUp(event) {
     switch (event.code) {
+      case 'KeyE':
+        this.callbacks.onInteractPrimaryRelease?.();
+        break;
       case 'KeyW':
       case 'ArrowUp':
         this.keys.forward = false;
@@ -180,8 +234,12 @@ export class FirstPersonControls {
   dispose() {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onWindowBlur);
     document.removeEventListener('mousemove', this.onMouseMove);
+    document.removeEventListener('mousedown', this.onMouseDown);
+    document.removeEventListener('mouseup', this.onMouseUp);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.domElement.removeEventListener('click', this.onCanvasClick);
   }
 }

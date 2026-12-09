@@ -14,6 +14,44 @@ export class FinishingSystem {
     this.galleryClothMesh = null;
     this.lastCraftResult = null;
     this.isFinished = false;
+    // V1.13: koleksi galeri — banyak kain dapat dipajang (satu per display).
+    // { slotIndex, craftResult, mesh, number }
+    this.galleryItems = [];
+  }
+
+  /** Data galeri yang aman disimpan (tanpa objek Three.js). */
+  getGallerySaveData() {
+    return this.galleryItems.map((g) => ({ slotIndex: g.slotIndex, number: g.number, craftResult: g.craftResult }));
+  }
+
+  getGalleryItem(slotIndex) {
+    return this.galleryItems.find((g) => g.slotIndex === slotIndex) || null;
+  }
+
+  /**
+   * Siapkan sistem untuk kain berikutnya TANPA menyentuh kain yang sudah dipajang.
+   * Dipanggil setelah kain dipajang di galeri.
+   */
+  resetForNextCloth() {
+    this.isFinished = false;
+    this.clothOnDisplay = false;
+    if (this.finishedClothMesh) {
+      this.finishedClothMesh.parent?.remove(this.finishedClothMesh);
+      this.finishedClothMesh = null;
+    }
+    this.lastCraftResult = null;
+  }
+
+  /** Pulihkan seluruh kain galeri tersimpan ke display masing-masing. */
+  restoreGallery(items = [], resolveAnchor = () => null) {
+    items.forEach((item) => {
+      const anchor = resolveAnchor(item.slotIndex);
+      if (!anchor || !item?.craftResult) return;
+      this.lastCraftResult = item.craftResult;
+      this.displayClothInGallery(anchor, item.slotIndex, item.number, item.craftResult);
+    });
+    this.lastCraftResult = null;
+    this.isFinished = false;
   }
 
   completeFinishing(craftResult = {}) {
@@ -34,6 +72,8 @@ export class FinishingSystem {
       },
       repeatCount: craftResult.repeatCount || 4,
       patternScale: craftResult.patternScale || 1.0,
+      paintDataUrl: craftResult.paintDataUrl || null,
+      productionMethod: craftResult.productionMethod || 'Penerapan warna dan motif langsung pada kain blacu',
       completedAt: new Date().toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit'
@@ -204,6 +244,19 @@ export class FinishingSystem {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+
+    // Jika pemain membuat sapuan lukis sendiri, gunakan hasil kanvas gameplay
+    // sebagai tekstur akhir pada mesh kain yang sama.
+    if (craftResult?.paintDataUrl) {
+      const paintedImage = new Image();
+      paintedImage.onload = () => {
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(paintedImage, 0, 0, width, height);
+        tex.needsUpdate = true;
+      };
+      paintedImage.src = craftResult.paintDataUrl;
+    }
+
     return { texture: tex, dataUrl: canvas.toDataURL('image/png') };
   }
 
@@ -279,7 +332,8 @@ export class FinishingSystem {
     clothGroup.add(hitBox);
 
     clothGroup.position.copy(this.layout.clothPoint());
-    clothGroup.rotation.y = 0.12 + this.layout.prep.yaw;
+    // V1.15.4: kain jadi berbaring di slot khususnya pada Meja Proses Awal
+    clothGroup.rotation.y = Number.isFinite(this.layout.clothYaw) ? this.layout.clothYaw : 0.12 + this.layout.prep.yaw;
     this.scene.add(clothGroup);
     this.finishedClothMesh = clothGroup;
 
@@ -307,42 +361,52 @@ export class FinishingSystem {
    * 7 display di Tongkonan. anchor.userData.fitSize {w,h} = ukuran slot kain (m); anchor.userData.onFilled
    * dipanggil setelah kain terpasang (mis. menyembunyikan kain placeholder bawaan model).
    */
-  displayClothInGallery(anchorOverride = null) {
-    if (this.galleryClothMesh) {
-      this.galleryClothMesh.parent?.remove(this.galleryClothMesh);
-    }
-    if (anchorOverride) this.galleryAnchor = anchorOverride;
+  displayClothInGallery(anchorOverride = null, slotIndex = null, number = null, craftResultOverride = null) {
+    const craftResult = craftResultOverride || this.lastCraftResult;
+    if (!craftResult) return null;
+    const anchor = anchorOverride || this.galleryAnchor;
+    const slot = slotIndex ?? (anchor?.name || 'default');
 
-    const { texture } = this.createSaritaClothTexture(this.lastCraftResult, 512, 1024);
+    // Bila display ini sudah berisi kain, kain lama diganti (hanya display ini).
+    const existing = this.getGalleryItem(slot);
+    if (existing) {
+      existing.mesh?.parent?.remove(existing.mesh);
+      this.galleryItems = this.galleryItems.filter((g) => g !== existing);
+    }
+
+    const { texture } = this.createSaritaClothTexture(craftResult, 512, 1024);
     const sideMat = new THREE.MeshStandardMaterial({ color: 0xe9dcc4, roughness: 0.85 });
     const frontMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.75 });
     // Urutan sisi BoxGeometry: +x, -x, +y, -y, +z (depan, bermotif), -z
     const banner = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.38, 0.03), [
-      sideMat,
-      sideMat,
-      sideMat,
-      sideMat,
-      frontMat,
-      sideMat
+      sideMat, sideMat, sideMat, sideMat, frontMat, sideMat
     ]);
-    banner.name = 'Gallery_Sarita_Cloth';
+    banner.name = `Gallery_Sarita_Cloth_${slot}`;
     banner.castShadow = true;
-    const fit = this.galleryAnchor?.userData?.fitSize;
+    const fit = anchor?.userData?.fitSize;
     if (fit) {
       // Sesuaikan ukuran kain (0.76 x 1.38) dengan slot display tanpa mengubah proporsi
       banner.scale.setScalar(Math.min(fit.w / 0.76, fit.h / 1.38));
     }
 
-    if (this.galleryAnchor) {
+    if (anchor) {
       banner.position.set(0, 0, 0);
-      this.galleryAnchor.add(banner);
+      anchor.add(banner);
     } else {
       banner.position.set(GALLERY_CONFIG.position.x, 1.55, GALLERY_CONFIG.position.z);
       banner.rotation.y = GALLERY_CONFIG.rotationY;
       this.scene.add(banner);
     }
+    anchor?.userData?.onFilled?.();
+    const item = {
+      slotIndex: slot,
+      craftResult,
+      mesh: banner,
+      number: number ?? (Math.max(0, ...this.galleryItems.map((g) => g.number || 0)) + 1)
+    };
+    this.galleryItems.push(item);
+    this.galleryItems.sort((x, y) => (x.number || 0) - (y.number || 0));
     this.galleryClothMesh = banner;
-    this.galleryAnchor?.userData?.onFilled?.();
     this.clothOnDisplay = true;
     this.finishedClothMesh = null;
     return banner;
@@ -351,6 +415,8 @@ export class FinishingSystem {
   reset() {
     this.isFinished = false;
     this.clothOnDisplay = false;
+    this.galleryItems.forEach((g) => g.mesh?.parent?.remove(g.mesh));
+    this.galleryItems = [];
     if (this.finishedClothMesh) {
       this.finishedClothMesh.parent?.remove(this.finishedClothMesh);
       this.finishedClothMesh = null;

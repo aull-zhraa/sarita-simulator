@@ -25,14 +25,17 @@ function makeTable(center, yaw) {
   };
 }
 
-export function createWorkshopLayout({ prepCenter, prepYaw = 0, storageCenter, storageYaw = 0 }) {
+export function createWorkshopLayout({ prepCenter, prepYaw = 0, storageCenter, storageYaw = 0, toolCenter = storageCenter, toolYaw = storageYaw }) {
   const prep = makeTable(prepCenter, prepYaw);
   const storage = makeTable(storageCenter, storageYaw);
+  const tools = makeTable(toolCenter, toolYaw);
   return {
     prep,
     storage,
+    tools,
     prepPoint: (dx, dz) => prep.point(dx, dz),
     storagePoint: (dx, dz) => storage.point(dx, dz),
+    toolPoint: (dx, dz) => tools.point(dx, dz),
     /** Titik kain jadi diletakkan di Meja Persiapan */
     clothPoint: () => prep.point(0, 0).add(new THREE.Vector3(0, 0.006, 0))
   };
@@ -41,7 +44,8 @@ export function createWorkshopLayout({ prepCenter, prepYaw = 0, storageCenter, s
 /** Tata letak bawaan lama (ruang tenun prosedural di X = -13.65). Dipakai bila model GLB gagal dimuat. */
 export function createLegacyWorkshopLayout() {
   return createWorkshopLayout({
-    prepCenter: new THREE.Vector3(-12.2, 0.88, 0.15),
-    storageCenter: new THREE.Vector3(-15.1, 0.88, 0.15)
+    prepCenter: new THREE.Vector3(-13.5, 0.88, 3.5),
+    storageCenter: new THREE.Vector3(-14.7, 0.88, 0.2),
+    toolCenter: new THREE.Vector3(-12.6, 0.88, 0.2)
   });
 }

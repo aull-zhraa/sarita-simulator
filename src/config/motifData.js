@@ -107,7 +107,7 @@ export const HOW_TO_PLAY_CONTROLS = [
   {
     key: 'F',
     title: 'Periksa Objek Bahan 3D',
-    description: 'Memeriksa detail 3D bahan dan peralatan tenun saat membidik atau memegang objek di ruang produksi.'
+    description: 'Memeriksa detail 3D bahan dan peralatan produksi saat membidik atau memegang objek di ruang produksi.'
   },
   {
     key: 'R',
@@ -127,7 +127,8 @@ export const ABOUT_INFO = {
     'SARITA SIMULATOR adalah media pembelajaran interaktif 3D berbasis web untuk memperkenalkan warisan budaya Toraja, arsitektur Rumah Tongkonan, dan proses edukatif pembuatan kain tradisional Sarita.',
   details: [
     'Simulasi ini memadukan eksplorasi sudut pandang orang pertama (First Person Perspective), pengenalan lima ragam hias tradisional Toraja, kuis evaluasi pemahaman, bimbingan tokoh sesepuh, serta simulasi penyusunan motif dan pewarnaan kain.',
-    'Dikembangkan menggunakan Three.js, JavaScript ES Modules, dan Vite sebagai media edukasi budaya yang interaktif dan mudah diakses melalui browser desktop.'
+    'Dikembangkan menggunakan Three.js, JavaScript ES Modules, dan Vite sebagai media edukasi budaya yang interaktif dan mudah diakses melalui browser desktop.',
+    'Musik latar: "Marendeng" (versi karaoke, lagu daerah Toraja) — file lagu milik pengembang proyek.'
   ]
 };
 

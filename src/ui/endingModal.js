@@ -56,7 +56,7 @@ export class EndingModalUI {
       : 'Belum dikerjakan (Kunjungi Ruang Materi & Kuis di sebelah kanan)';
     const prepStatus = data.preparationDone
       ? 'Selesai (100% bahan siap)'
-      : 'Dalam proses (Kunjungi Ruang Proses Menenun di sebelah kiri)';
+      : 'Dalam proses (Kunjungi Ruang Produksi Kain Sarita di sebelah kiri)';
     const galleryStatus =
       data.clothDisplayed || data.clothDisplayedInGallery
         ? 'Terpajang resmi di Galeri Rumah Tongkonan ✓'

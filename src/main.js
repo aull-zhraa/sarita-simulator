@@ -1,5 +1,9 @@
 import './style.css';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Engine } from './core/Engine.js';
+import { setMetalEnvironment } from './crafting/simKit.js';
+import { DroneCamera } from './systems/droneCamera.js';
 import { GameStateManager } from './core/GameStateManager.js';
 import { EnvironmentManager } from './environment/environmentManager.js';
 import { Player } from './player/player.js';
@@ -7,10 +11,10 @@ import { FirstPersonControls } from './player/controls.js';
 import { PlayerHands } from './player/hands.js';
 import { HandAnimationController } from './player/handAnimation.js';
 import { PreparationSystem } from './crafting/preparation.js';
+import { SaritaProductionWorkflow } from './crafting/saritaProductionWorkflow.js';
+import { ProductionSimulation } from './crafting/productionSimulation.js';
 import { MotifSystem } from './crafting/motifSystem.js';
-import { ColoringSystem } from './crafting/coloringSystem.js';
 import { FinishingSystem } from './crafting/finishingSystem.js';
-import { MotifColorPanelUI } from './ui/motifColorPanel.js';
 import { InteractionManager } from './interaction/interactionManager.js';
 import { TorajaElderNPC } from './npc/torajaElderNPC.js';
 import { AudioSystem } from './systems/audioSystem.js';
@@ -23,6 +27,8 @@ async function bootstrap() {
   const gameState = new GameStateManager();
   const audioSystem = new AudioSystem();
   const saveSystem = new SaveSystem();
+  // V1.14: status suara mengikuti preferensi tersimpan (default: aktif).
+  gameState.soundEnabled = audioSystem.enabled;
 
   let engine = null;
   let environmentManager = null;
@@ -32,9 +38,9 @@ async function bootstrap() {
   let handAnim = null;
   let preparationSystem = null;
   let motifSystem = null;
-  let coloringSystem = null;
   let finishingSystem = null;
-  let motifColorPanel = null;
+  let productionWorkflow = null;
+  let productionSimulation = null;
   let interactionManager = null;
   let elderNpc = null;
   const savedProgress = saveSystem.load() || {};
@@ -44,7 +50,7 @@ async function bootstrap() {
   let learningCheckpoint = Boolean(savedProgress.learningCheckpoint || savedProgress.quizCompleted);
   let craftingCheckpoint = Boolean(savedProgress.craftingCheckpoint);
   let galleryCheckpoint = Boolean(savedProgress.galleryCheckpoint || savedProgress.clothDisplayedInGallery);
-  let tutorialCompleted = false;
+  let tutorialCompleted = Boolean(savedProgress.tutorialCompleted);
   let workshopHintShown = false;
   let studyRoomHintShown = false;
 
@@ -53,6 +59,8 @@ async function bootstrap() {
     onSoundToggle: (isOn) => {
       audioSystem.setEnabled(isOn);
     },
+    onMusicVolume: (v) => audioSystem.setMusicVolume(v),
+    getMusicVolume: () => audioSystem.musicVolume,
     onQuizCompleted: (result) => {
       quizCompleted = true;
       learningCheckpoint = true;
@@ -62,7 +70,7 @@ async function bootstrap() {
       environmentManager?.recordQuizCompleted?.(result);
       audioSystem.playStepComplete();
       uiManager.showEnvironmentNotice(
-        `Evaluasi selesai (${result.score}/${result.total})! Lanjutkan ke Ruang Proses Menenun di sebelah kiri, temui Ne' Rante untuk tutorial, lalu buat kain Sarita.`,
+        `Evaluasi selesai (${result.score}/${result.total})! Lanjutkan ke Ruang Produksi Kain Sarita di sebelah kiri, temui Ne' Rante untuk tutorial, lalu buat kain Sarita.`,
         6500
       );
     },
@@ -79,12 +87,14 @@ async function bootstrap() {
           return;
         }
         tutorialCompleted = true;
+        saveSystem.save({ tutorialCompleted: true });
         uiManager.showEnvironmentNotice(
-          'Tutorial selesai! Ambil bahan di Meja Penyimpanan (kiri) lalu susun di Meja Persiapan (kanan).',
+          'Tutorial selesai! Mulai Stasiun 1: ambil seluruh alat dan bahan dari Meja Bahan dan Meja Peralatan.',
           6000
         );
       } else if (action === 'open_crafting') {
         tutorialCompleted = true;
+        saveSystem.save({ tutorialCompleted: true });
         window.setTimeout(() => openCraftingPanelSafe(), 0);
       }
     },
@@ -102,9 +112,9 @@ async function bootstrap() {
       }
     },
     onEnterExploration: () => {
-      audioSystem.setEnabled(Boolean(gameState.soundEnabled));
+      if (gameState.soundEnabled) audioSystem.startMusic();
       if (player) {
-        player.setPosition(0, 1.65, 11.5);
+        player.setPosition(0, player.eyeHeight, 11.5);
         player.setYaw(0);
       }
       if (interactionManager) {
@@ -144,6 +154,13 @@ async function bootstrap() {
       fpControls?.setEnabled(true);
       fpControls?.lock();
     },
+    onEscapeModal: () => {
+      if (productionWorkflow?.mode === 'modal') {
+        productionWorkflow.close();
+        return true;
+      }
+      return false;
+    },
     onResetProgress: () => {
       saveSystem.clear();
       window.location.reload();
@@ -154,11 +171,7 @@ async function bootstrap() {
 
   function openCraftingPanelSafe() {
     if (!learningCheckpoint) {
-      uiManager.showEnvironmentNotice('Selesaikan tahap pembelajaran dan kuis di Rumah Informasi sebelum membuat kain Sarita.');
-      return;
-    }
-    if (clothDisplayedInGallery) {
-      uiManager.showEnvironmentNotice('Kain Sarita sudah dipajang di Galeri Rumah Tongkonan.');
+      uiManager.showEnvironmentNotice('Selesaikan tahap pembelajaran dan kuis di Rumah Informasi sebelum memasuki produksi kain Sarita.');
       return;
     }
     if (finishingSystem?.hasUnclaimedFinishedCloth?.()) {
@@ -168,10 +181,10 @@ async function bootstrap() {
       return;
     }
     if (REQUIRE_TUTORIAL_BEFORE_CRAFTING && !tutorialCompleted) {
-      uiManager.showEnvironmentNotice("Temui Ne' Rante di ruang tenun dan dengarkan tutorial dahulu.");
+      uiManager.showEnvironmentNotice("Temui Ne' Rante di ruang produksi dan dengarkan tutorial dahulu.");
       return;
     }
-    motifColorPanel?.open();
+    productionWorkflow?.open();
   }
 
   function isInsideBounds(pos, b) {
@@ -181,7 +194,7 @@ async function bootstrap() {
       pos.x < b.maxX &&
       pos.z > b.minZ &&
       pos.z < b.maxZ &&
-      pos.y - 1.65 > (b.floorY ?? 0) - 0.35
+      pos.y - (player?.eyeHeight || 1.56) > (b.floorY ?? 0) - 0.35
     );
   }
 
@@ -195,19 +208,29 @@ async function bootstrap() {
       quizTotal: lastQuizResult?.total || 10,
       clothDisplayed: clothDisplayedInGallery,
       preparationDone: prepSummary.completedSteps >= prepSummary.totalSteps,
-      artworkCanvasDataUrl: finishingSystem?.lastCraftResult?.dataUrl || null
+      artworkCanvasDataUrl: finishingSystem?.lastCraftResult?.dataUrl
+        || finishingSystem?.galleryItems?.[finishingSystem.galleryItems.length - 1]?.craftResult?.paintDataUrl || null
     });
   }
 
   try {
     engine = new Engine(container);
+    // V1.14: peta lingkungan untuk pantulan logam (wajan, alat besi)
+    try {
+      const pmrem = new THREE.PMREMGenerator(engine.renderer);
+      setMetalEnvironment(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
+      pmrem.dispose();
+    } catch (error) {
+      console.warn('[SARITA] Env map logam gagal dibuat:', error);
+    }
 
     environmentManager = new EnvironmentManager(engine.scene, engine.renderer);
     await environmentManager.init();
     environmentManager.restoreStudyCheckpoint?.(learningCheckpoint);
 
+    const drone = new DroneCamera(engine.camera);
     player = new Player(engine.camera, environmentManager.collisionSystem);
-    player.setPosition(0, 1.65, 11.5);
+    player.setPosition(0, player.eyeHeight, 11.5);
     player.setYaw(0);
 
     fpControls = new FirstPersonControls(player, engine.renderer.domElement, {
@@ -215,12 +238,42 @@ async function bootstrap() {
         uiManager.onPointerLockChanged(isLocked);
       },
       onInteractPrimary: () => {
+        // Satu jalur aksi untuk E: saat simulasi stasiun aktif, E dikirim ke
+        // simulasi (raycast crosshair); selain itu ke InteractionManager dunia.
+        if (productionSimulation?.active) {
+          productionSimulation.interactCenter();
+          return;
+        }
         interactionManager?.triggerPrimaryInteraction();
       },
+      onInteractPrimaryRelease: () => {
+        productionSimulation?.setPainting?.(false);
+      },
+      onPrimaryMouse: (down) => {
+        if (productionSimulation?.active) {
+          if (down) {
+            const hit = productionSimulation.getCenterHit();
+            if (hit?.allowed && hit.id === 'kain-sim') productionSimulation.interactCenter();
+          } else productionSimulation.setPainting(false);
+        }
+      },
       onInteractInspect: () => {
+        if (productionSimulation?.active) return;
         interactionManager?.triggerInspectInteraction();
       },
+      onExitStation: () => {
+        if (productionSimulation?.active) {
+          productionSimulation.exit('user');
+        }
+      },
+      onToggleHudDetail: () => {
+        if (productionSimulation?.active) productionWorkflow?.toggleHudDetail?.();
+      },
       onReturnItem: () => {
+        if (productionSimulation?.active) {
+          productionSimulation.releaseHeld(true);
+          return;
+        }
         const held = interactionManager?.pickupSystem?.getHeldObject();
         if (held) {
           interactionManager.pickupSystem.returnToOrigin();
@@ -243,47 +296,94 @@ async function bootstrap() {
         },
         onOpenCraftingPanel: () => {
           openCraftingPanelSafe();
+        },
+        onMaterialCollected: (materialId) => {
+          productionWorkflow?.collectMaterial?.(materialId);
         }
       },
       workshopLayout
     );
-    uiManager.bindPreparationSystem(preparationSystem);
+    // Tunggu pemuatan 19 GLB sebelum permainan aktif agar model sudah siap
+    // ketika pemain mulai berinteraksi. Jika ada GLB gagal, fallback tetap ada.
+    await preparationSystem.waitForModels();
+    // V1.15.2: collider Meja Proses · Bahan & Meja Proses · Alat
+    preparationSystem.registerProcessTableColliders?.(environmentManager.collisionSystem);
+    console.info('[SARITA GLB] Ringkasan pemuatan aset:', preparationSystem.modelLoadReport);
+
+    // Inventory lama digantikan oleh inventory bertahap pada panel produksi baru.
 
     motifSystem = new MotifSystem();
-    coloringSystem = new ColoringSystem();
     finishingSystem = new FinishingSystem(engine.scene, workshopLayout);
     finishingSystem.setGalleryAnchor(environmentManager.galleryAnchor);
 
-    motifColorPanel = new MotifColorPanelUI(
-      document.getElementById('app') || document.body,
-      motifSystem,
-      coloringSystem,
-      finishingSystem,
-      {
-        onStateChange: (isOpen) => {
-          uiManager.setModalActivityState(isOpen);
-        },
-        onBrushStroke: () => {
-          audioSystem.playBrushStroke();
-        },
-        onCraftCompleted: (craftResult) => {
-          craftingCheckpoint = true;
-          saveSystem.save({ quizCompleted, learningCheckpoint, craftingCheckpoint, lastQuizResult, craftResult, craftedMotif: craftResult?.motif?.id || null });
-          uiManager.updateStageProgress({ learning: learningCheckpoint, crafting: true });
-          audioSystem.playStepComplete();
-          preparationSystem?.consumeMaterials?.();
-          const finishedInteractable = finishingSystem.spawnFinishedClothOnTable?.(craftResult);
-          if (finishedInteractable && interactionManager) {
-            interactionManager.registerInteractable(finishedInteractable);
-          }
-          uiManager.showEnvironmentNotice(
-            'Kain Sarita selesai dibuat! Bidik kain di Meja Persiapan lalu tekan E untuk mengambilnya, kemudian bawa ke Galeri di dalam Rumah Tongkonan (ujung jalan utama, naik tangga).',
-            7500
-          );
+    productionSimulation = new ProductionSimulation({
+      scene: engine.scene,
+      camera: engine.camera,
+      renderer: engine.renderer,
+      engine,
+      preparationSystem,
+      player,
+      collisionSystem: environmentManager.collisionSystem,
+      workshopBounds: environmentManager.workshopBounds,
+      isPaused: () => uiManager.isPaused || gameState.currentPhase !== 'Exploration',
+      onNotify: (msg) => {
+        uiManager.showEnvironmentNotice(msg, 3200);
+      },
+      onHeldChange: (held) => {
+        uiManager.updateHeldItemHUD(held, '(R: Kembalikan ke meja)');
+      },
+      onModeChange: (active, reason) => {
+        // Mode simulasi = mode First Person biasa: interaksi dunia dimatikan
+        // sementara (sim memakai raycast sendiri), panel berubah menjadi HUD
+        // non-modal sehingga kontrol pemain (mouse/WASD) tetap aktif.
+        if (interactionManager) {
+          interactionManager.enabled = !active && gameState.currentPhase === 'Exploration';
         }
+        uiManager.updateHeldItemHUD(null);
+        if (active) uiManager.setStudyHUDVisible?.(false);
+        if (productionWorkflow) {
+          productionWorkflow.syncModalState(reason);
+          if (active) {
+            fpControls?.setEnabled(true);
+            fpControls?.lock();
+          }
+        } else {
+          fpControls?.setEnabled(Boolean(active));
+        }
+      },
+      onProgress: (status) => {
+        productionWorkflow?.onSimulationProgress?.(status);
       }
-    );
-    motifColorPanel.hide();
+    });
+
+    productionWorkflow = new SaritaProductionWorkflow({
+      root: document.getElementById('app') || document.body,
+      saveSystem,
+      simulation: productionSimulation,
+      onStateChange: (isOpen) => uiManager.setModalActivityState(isOpen),
+      onNotify: (msg) => uiManager.showEnvironmentNotice(msg, 6000),
+      onComplete: (craftResult) => {
+        motifSystem?.selectMotif?.(craftResult?.motif?.id);
+        craftingCheckpoint = true;
+        saveSystem.save({
+          quizCompleted, learningCheckpoint, craftingCheckpoint, lastQuizResult,
+          craftResult, pendingCraftResult: craftResult, craftedMotif: craftResult?.motif?.id || null
+        });
+        uiManager.updateStageProgress({ learning: true, crafting: true, craftingDetail: null });
+        productionWorkflow?.onStepChange?.();
+        audioSystem.playStepComplete();
+        preparationSystem?.consumeMaterials?.();
+        const finishedInteractable = finishingSystem.spawnFinishedClothOnTable?.(craftResult);
+        if (finishedInteractable && interactionManager) {
+          interactionManager.registerInteractable(finishedInteractable);
+        }
+        uiManager.showEnvironmentNotice(
+          "Kain Sarita selesai dibuat! Ambil kain di Meja Proses Awal (dekat Ne' Rante), lalu bawa ke display kain di Rumah Tongkonan.",
+          7500
+        );
+      }
+    });
+    preparationSystem.restoreCollectedMaterials?.([...productionWorkflow.collected]);
 
     interactionManager = new InteractionManager(
       engine.scene,
@@ -319,15 +419,64 @@ async function bootstrap() {
       }
     );
 
-    if (savedProgress.craftResult && craftingCheckpoint) {
-      if (galleryCheckpoint) {
-        finishingSystem.completeFinishing(savedProgress.craftResult);
-        finishingSystem.displayClothInGallery?.();
-      } else {
-        const restoredCloth = finishingSystem.spawnFinishedClothOnTable?.(savedProgress.craftResult);
-        if (restoredCloth) interactionManager.registerInteractable(restoredCloth);
+    // Meja Kerja Produksi: titik masuk simulasi Stasiun 2–4 di dunia 3D.
+    interactionManager.registerInteractable({
+      id: 'station-production-bench',
+      name: 'Meja Kerja Produksi',
+      interactionType: 'station',
+      canPickUp: false,
+      canInspect: false,
+      interactionDistance: 3.2,
+      mesh: productionSimulation.tableTop,
+      promptText: () => {
+        if (productionWorkflow?.completed) return 'Produksi selesai — ambil kain di Meja Proses Awal';
+        if (productionWorkflow?.step === 0) return 'Selesaikan Stasiun 1 dahulu (kumpulkan 19 alat & bahan)';
+        return 'Tekan E untuk membuka panel produksi dan melanjutkan stasiun';
+      },
+      onInteract: () => openCraftingPanelSafe()
+    });
+
+    const refreshCraftingDetail = () => {
+      if (!productionWorkflow) return;
+      const st = productionWorkflow.activeStation + 1;
+      const n = productionWorkflow.clothNumber;
+      const detail = productionWorkflow.completed
+        ? `Kain ke-${n} selesai — bawa ke Tongkonan`
+        : `${n > 1 ? `Kain ke-${n} · ` : ''}Stasiun ${Math.min(st, 4)} dari 4 sedang berlangsung`;
+      uiManager.updateStageProgress({
+        craftingDetail: craftingCheckpoint ? null : detail,
+        repeatDetail: craftingCheckpoint ? detail : null,
+        galleryCount: finishingSystem?.galleryItems?.length || 0,
+        gallerySlots: environmentManager.galleryDisplays?.length || 7
+      });
+    };
+    refreshCraftingDetail();
+    productionWorkflow.onStepChange = refreshCraftingDetail;
+
+    // V1.13: pulihkan koleksi galeri (banyak kain) dan kain yang belum dipajang.
+    let galleryCloths = Array.isArray(savedProgress.galleryCloths) ? savedProgress.galleryCloths : null;
+    let pendingCraftResult = savedProgress.pendingCraftResult ?? null;
+    if (!galleryCloths) {
+      // migrasi simpanan lama (satu kain)
+      galleryCloths = [];
+      if (savedProgress.craftResult && galleryCheckpoint) {
+        const firstSlot = environmentManager.galleryDisplays?.[0]?.index ?? 1;
+        galleryCloths.push({ slotIndex: firstSlot, number: 1, craftResult: savedProgress.craftResult });
+      } else if (savedProgress.craftResult && craftingCheckpoint && pendingCraftResult === null && savedProgress.pendingCraftResult === undefined) {
+        pendingCraftResult = savedProgress.craftResult;
       }
     }
+    finishingSystem.restoreGallery(galleryCloths, (slot) => environmentManager.getGalleryAnchor?.(slot));
+    if (pendingCraftResult && productionWorkflow.completed) {
+      const restoredCloth = finishingSystem.spawnFinishedClothOnTable?.(pendingCraftResult);
+      if (restoredCloth) interactionManager.registerInteractable(restoredCloth);
+    } else if (productionWorkflow.completed && galleryCloths.length > 0) {
+      // kain terakhir sudah dipajang tetapi meja belum direset (simpanan lama)
+      productionWorkflow.resetForNewCloth();
+      preparationSystem.replenishMaterials?.();
+    }
+    saveSystem.save({ galleryCloths: finishingSystem.getGallerySaveData(), pendingCraftResult: pendingCraftResult || null });
+    refreshCraftingDetail();
 
     if (environmentManager.occluderMeshes) {
       interactionManager.setOccluderMeshes(environmentManager.occluderMeshes);
@@ -373,40 +522,77 @@ async function bootstrap() {
       environmentManager.registerGalleryInteractables(interactionManager, {
         onInfoPanel: () => {
           uiManager.showEnvironmentNotice(
-            'Galeri Sarita: pajang Kain Sarita hasil tenunmu di salah satu dari tujuh display kain di dalam aula Tongkonan.',
+            'Galeri Sarita: pajang Kain Sarita hasil produksimu di salah satu dari tujuh display kain di dalam aula Tongkonan.',
             6000
           );
         },
-        onDisplayFinishedCloth: (heldObj, displayAnchor) => {
-          if (!heldObj || heldObj.id !== 'obj-finished-sarita-cloth') {
-            if (clothDisplayedInGallery) {
-              openEndingSummary();
+        getSlotInfo: (slotIndex) => {
+          const item = finishingSystem.getGalleryItem(slotIndex);
+          if (!item) return null;
+          const total = environmentManager.galleryDisplays?.length || 7;
+          return {
+            number: item.number,
+            motifName: item.craftResult?.motif?.name || 'Sarita',
+            allFull: finishingSystem.galleryItems.length >= total
+          };
+        },
+        onDisplayFinishedCloth: (heldObj, displayAnchor, slotIndex) => {
+          const holding = heldObj && heldObj.id === 'obj-finished-sarita-cloth';
+          const existing = finishingSystem.getGalleryItem(slotIndex);
+          if (!holding) {
+            if (existing) {
+              uiManager.showEnvironmentNotice(
+                `Display ${slotIndex}: Kain Sarita ke-${existing.number} bermotif ${existing.craftResult?.motif?.name || ''} (selesai ${existing.craftResult?.completedAt || ''}).`
+              );
             } else {
               uiManager.showEnvironmentNotice(
-                'Bawa kain Sarita yang telah selesai dibuat dari Rumah Produksi untuk dipajang di display ini.'
+                'Display ini masih kosong. Buat kain Sarita di Rumah Produksi, lalu bawa ke sini untuk dipajang.'
               );
             }
             return;
           }
+          const total = environmentManager.galleryDisplays?.length || 7;
+          if (existing && finishingSystem.galleryItems.length < total) {
+            uiManager.showEnvironmentNotice(`Display ${slotIndex} sudah berisi kain ke-${existing.number}. Pajang kain baru di display yang masih kosong.`);
+            return;
+          }
+          const isFirst = finishingSystem.galleryItems.length === 0;
           interactionManager.pickupSystem.clearHeldObject();
           interactionManager.unregisterInteractable?.('obj-finished-sarita-cloth');
-          finishingSystem.displayClothInGallery?.(displayAnchor);
+          const number = productionWorkflow.clothNumber;
+          finishingSystem.displayClothInGallery?.(displayAnchor, slotIndex, number);
+          const displayedResult = finishingSystem.lastCraftResult;
           clothDisplayedInGallery = true;
           galleryCheckpoint = true;
           audioSystem.playStepComplete();
+
+          // a. simpan koleksi galeri (kain lama tetap di tempatnya)
+          // b. reset meja produksi agar siap membuat kain berikutnya
+          finishingSystem.resetForNextCloth();
+          productionWorkflow.resetForNewCloth();
+          preparationSystem?.replenishMaterials?.();
           saveSystem.save({
             quizCompleted, learningCheckpoint, craftingCheckpoint, galleryCheckpoint,
-            lastQuizResult, clothDisplayedInGallery, craftResult: finishingSystem?.lastCraftResult || savedProgress.craftResult || null,
+            lastQuizResult, clothDisplayedInGallery,
+            craftResult: displayedResult || savedProgress.craftResult || null,
+            pendingCraftResult: null,
+            galleryCloths: finishingSystem.getGallerySaveData(),
             motif: motifSystem?.getSelectedMotif?.()?.id || 'pa-tedong'
           });
           uiManager.updateStageProgress({ learning: true, crafting: true, gallery: true });
-          uiManager.showEnvironmentNotice(
-            'Kain Sarita berhasil dipajang di Galeri Rumah Tongkonan! Menampilkan ringkasan pencapaian simulasi...',
-            5000
-          );
-          window.setTimeout(() => {
-            openEndingSummary();
-          }, 1200);
+          refreshCraftingDetail();
+          if (isFirst) {
+            uiManager.showEnvironmentNotice(
+              'Kain Sarita berhasil dipajang di Galeri Rumah Tongkonan! Meja produksi sudah siap bila ingin membuat kain berikutnya.',
+              5000
+            );
+            window.setTimeout(() => openEndingSummary(), 1200);
+          } else {
+            uiManager.showEnvironmentNotice(
+              `Kain ke-${number} dipajang di Display ${slotIndex}. Koleksi galeri: ${finishingSystem.galleryItems.length}/${total}. Meja produksi siap untuk kain berikutnya.`,
+              6500
+            );
+          }
         }
       });
     }
@@ -422,7 +608,11 @@ async function bootstrap() {
         quizCompleted,
         clothDisplayedInGallery,
         preparationCompleted: Boolean(preparationSystem?.progress?.getSummary?.().isCompleted),
-        finishingCompleted: Boolean(finishingSystem?.isFinished)
+        finishingCompleted: Boolean(finishingSystem?.isFinished),
+        tutorialCompleted,
+        galleryCount: finishingSystem?.galleryItems?.length || 0,
+        clothNumber: productionWorkflow?.clothNumber || 1,
+        productionStep: productionWorkflow?.completed ? 6 : productionWorkflow?.step ?? 0
       })
     });
     if (npcInteractable) {
@@ -443,6 +633,32 @@ async function bootstrap() {
       }
 
       elderNpc?.update?.(delta, elapsed, player.position);
+      environmentManager.nature?.update?.(delta, elapsed);
+      // V1.14: ±1000 mesh kecil alat simulasi hanya dirender bila kamera dekat ruang produksi
+      if (productionSimulation?.group) {
+        const cp = engine.camera.position;
+        const near = Math.hypot(cp.x + 16.3, cp.z - 3.7) < 32;
+        productionSimulation.group.visible = near || Boolean(productionSimulation.active);
+      }
+
+      // V1.14: kamera drone di menu utama; volume musik mengikuti kondisi permainan
+      if (gameState.currentPhase !== 'Exploration') {
+        drone.update(delta);
+        uiManager.updateCompass?.(drone.heading);
+        if (playerHands?.root && playerHands.root.visible) {
+          playerHands.root.visible = false;
+          drone.hidHands = true;
+        }
+        audioSystem.setDuck(0.85);
+      } else {
+        drone.reset();
+        if (drone.hidHands && playerHands?.root) {
+          playerHands.root.visible = true;
+          drone.hidHands = false;
+        }
+        const reading = uiManager.quizPanel?.isOpen || uiManager.saritaHistoryBook?.isOpen || uiManager.motifInfoPanel?.isOpen;
+        audioSystem.setDuck(uiManager.isPaused ? 0.35 : reading ? 0.4 : productionSimulation?.active ? 0.7 : 1);
+      }
 
       if (gameState.currentPhase === 'Exploration') {
         const inStudyRoom = isInsideBounds(player.position, environmentManager.infoHouseBounds);
@@ -467,12 +683,25 @@ async function bootstrap() {
         }
       }
 
+      productionWorkflow?.tickHud?.(delta);
       const scanResult = interactionManager.update(delta);
-      uiManager.updateTargetHUD(scanResult);
+      if (productionSimulation?.active) {
+        uiManager.updateSimulationHUD(productionSimulation.getHudInfo());
+      } else {
+        uiManager.updateTargetHUD(scanResult);
+      }
     });
 
+    // Hook diagnostik untuk pengujian otomatis (tidak mengubah perilaku game).
+    window.__SARITA__ = {
+      engine, player, fpControls, gameState, uiManager, environmentManager,
+      preparationSystem, productionSimulation, productionWorkflow, interactionManager, elderNpc, finishingSystem, audioSystem
+    };
+
+    drone.update(0);
     engine.start();
     uiManager.hideLoading();
+    audioSystem.startMusic(); // berjalan jika browser mengizinkan; selain itu menunggu interaksi pertama
   } catch (error) {
     console.error('[SARITA SIMULATOR] Gagal memuat simulasi:', error);
     uiManager.showError(error?.message || 'Terjadi kesalahan saat memuat simulasi 3D.');

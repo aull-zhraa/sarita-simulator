@@ -113,15 +113,34 @@ export class MotifInfoPanelUI {
     return `${cleanBase}${cleanRel}`;
   }
 
-  open(motifData, indexNumber = null) {
+  open(motifData, indexNumber = null, options = {}) {
     if (!motifData) return;
     this.activeMotif = motifData;
+    this.encyclopediaMode = Boolean(options.encyclopedia);
+    this.navOptions = options;
+    if (!this.navEl) {
+      this.navEl = document.createElement('div');
+      this.navEl.className = 'motif-encyclopedia-nav';
+      this.navEl.innerHTML = '<button type="button" class="btn-wood small" data-nav="prev">◀ Sebelumnya</button><span class="motif-enc-pos"></span><button type="button" class="btn-wood small" data-nav="next">Berikutnya ▶</button>';
+      this.navEl.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-nav]');
+        if (!b) return;
+        if (b.dataset.nav === 'prev') this.navOptions?.onPrev?.();
+        else this.navOptions?.onNext?.();
+      });
+      this.overlay.querySelector('.motif-info-footer')?.prepend(this.navEl);
+    }
+    this.navEl.classList.toggle('hidden', !this.encyclopediaMode);
+    if (this.encyclopediaMode) this.navEl.querySelector('.motif-enc-pos').textContent = `${options.position} / ${options.total}`;
+    const wasOpen = this.isOpen;
     this.isOpen = true;
     this.openedAt = performance.now();
 
-    const orderLabel = indexNumber
-      ? `DISPLAY MOTIF ${indexNumber} / 5 • KAIN SARITA`
-      : 'RAGAM HIAS KAIN SARITA TORAJA';
+    const orderLabel = this.encyclopediaMode
+      ? `ENSIKLOPEDIA MOTIF ${options.position} / ${options.total} • KAIN SARITA`
+      : indexNumber
+        ? `DISPLAY MOTIF ${indexNumber} / 5 • KAIN SARITA`
+        : 'RAGAM HIAS KAIN SARITA TORAJA';
     this.indexEl.textContent = orderLabel;
     this.titleEl.textContent = motifData.name;
     this.captionTitleEl.textContent = motifData.name;
@@ -142,7 +161,8 @@ export class MotifInfoPanelUI {
     this.imgEl.src = this.resolveAssetUrl(motifData.texturePath);
 
     this.overlay.classList.remove('hidden');
-    this.callbacks.onStateChange?.(true, motifData);
+    this.overlay.querySelector('.motif-detail-column')?.scrollTo?.(0, 0);
+    if (!wasOpen) this.callbacks.onStateChange?.(true, motifData);
   }
 
   close() {

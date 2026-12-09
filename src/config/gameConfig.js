@@ -24,14 +24,14 @@ export const GAME_CONFIG = {
   version: '1.0.0',
   fov: 65,
   near: 0.1,
-  far: 220,
-  spawnPosition: { x: 0, y: 1.65, z: 11.5 }
+  far: 460, // V1.14: kubah langit (r=205) + perbukitan jauh tidak terpotong
+  spawnPosition: { x: 0, y: 1.56, z: 11.5 }
 };
 
 export const CAMERA_CONFIG = {
   fov: 65,
   near: 0.1,
-  far: 220,
+  far: 460,
   initialPosition: { x: 0, y: 1.65, z: 11.5 },
   lookAt: { x: 0, y: 1.65, z: -4.5 }
 };
@@ -43,15 +43,16 @@ export const RENDER_CONFIG = {
 };
 
 export const PLAYER_CONFIG = {
-  height: 1.65,
-  eyeHeight: 1.65,
+  // Tinggi mata disesuaikan (V1.12) agar sejajar wajar dengan Ne' Rante (±1.58 m)
+  height: 1.68,
+  eyeHeight: 1.56,
   radius: 0.35,
   walkSpeed: 4.6,
   sprintSpeed: 6.5,
   mouseSensitivity: 0.0022,
   interactionDistance: 4.5,
   gravity: 22.0,
-  spawnPosition: { x: 0, y: 1.65, z: 11.5 }
+  spawnPosition: { x: 0, y: 1.56, z: 11.5 }
 };
 
 // Batas dunia diperluas untuk model 3D baru: Rumah Informasi menjorok sampai X ≈ 28 dan

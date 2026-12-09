@@ -169,9 +169,11 @@ export async function buildInfoHouseFromModel({ loader, collision }) {
   roomDecor.colliders.forEach((mesh, idx) => {
     collision.addStaticObjectCollider(mesh, `info:decor_${idx + 1}`);
   });
+  // V1.14: batas interior dihitung SEBELUM mesh digabung (node 'Floor' kosong setelah merge,
+  // sehingga dulu batasnya menjadi ±Infinity dan HUD Ruang Materi tidak pernah muncul).
+  let interiorBox = worldBox(findNode(model, cfg.interiorNode) || model);
+  if (!Number.isFinite(interiorBox.min.x)) interiorBox = worldBox(model);
   finalizeStaticModel(model);
-
-  const interiorBox = worldBox(findNode(model, cfg.interiorNode) || model);
 
   const material = [
     {
@@ -936,8 +938,12 @@ export async function buildWorkshopFromModel({ loader, collision }) {
     model.add(table.group);
     return table;
   };
-  const prepTable = mkTable(cfg.prepTable);
-  const storageTable = mkTable(cfg.storageTable);
+  // Dua meja persediaan terpisah. V1.15.4: meja proses lama di dekat Ne' Rante
+  // (yang menghalangi kursi) tidak dibuat lagi; cfg.prepTable hanya dipakai sebagai
+  // titik acuan tata letak Meja Proses Awal yang baru (lihat preparation.js).
+  const materialTable = mkTable(cfg.materialTable || cfg.storageTable);
+  const toolTable = mkTable(cfg.toolTable || cfg.storageTable);
+  const storageTable = materialTable;
 
   const tb = cfg.tutorialBoard;
   const board = new THREE.Mesh(
@@ -951,26 +957,28 @@ export async function buildWorkshopFromModel({ loader, collision }) {
   model.add(board);
 
   model.updateMatrixWorld(true);
-  collision.addStaticObjectCollider(prepTable.topMesh, 'workshop:prep_table');
-  collision.addStaticObjectCollider(storageTable.topMesh, 'workshop:storage_table');
+  collision.addStaticObjectCollider(materialTable.topMesh, 'workshop:material_table');
+  collision.addStaticObjectCollider(toolTable.topMesh, 'workshop:tool_table');
   finalizeStaticModel(model);
 
   const modelYaw = model.rotation.y;
   const layout = createWorkshopLayout({
     prepCenter: model.localToWorld(new THREE.Vector3(cfg.prepTable.x, floorLocalY + 0.88, cfg.prepTable.z)),
     prepYaw: modelYaw + (cfg.prepTable.yaw || 0),
-    storageCenter: model.localToWorld(new THREE.Vector3(cfg.storageTable.x, floorLocalY + 0.88, cfg.storageTable.z)),
-    storageYaw: modelYaw + (cfg.storageTable.yaw || 0)
+    storageCenter: model.localToWorld(new THREE.Vector3((cfg.materialTable || cfg.storageTable).x, floorLocalY + 0.88, (cfg.materialTable || cfg.storageTable).z)),
+    storageYaw: modelYaw + ((cfg.materialTable || cfg.storageTable).yaw || 0),
+    toolCenter: model.localToWorld(new THREE.Vector3((cfg.toolTable || cfg.storageTable).x, floorLocalY + 0.88, (cfg.toolTable || cfg.storageTable).z)),
+    toolYaw: modelYaw + ((cfg.toolTable || cfg.storageTable).yaw || 0)
   });
 
   const doorWorld = model.localToWorld(new THREE.Vector3(0, floorLocalY, 1.8));
   const npcYaw = Math.atan2(doorWorld.x - npcSpawn.x, doorWorld.z - npcSpawn.z);
 
   const light = model.localToWorld(new THREE.Vector3(cfg.interiorLight.x, floorLocalY + 2.25, cfg.interiorLight.z));
-  reportModel('Rumah Produksi Tenun', model, {
+  reportModel('Ruang Produksi Kain Sarita', model, {
     collider: stats,
     gabung: { sebelum: merge.before, mesh_digabung: merge.removed, hasil: merge.created },
-    layout: { meja_persiapan: layout.prep.center, meja_penyimpanan: layout.storage.center }
+    layout: { meja_proses_dekat_ne_rante: layout.prep.center, meja_bahan: layout.storage.center, meja_peralatan: layout.tools.center }
   });
 
   return {
@@ -988,6 +996,112 @@ export async function buildWorkshopFromModel({ loader, collision }) {
 /* 3. TONGKONAN GALERI                                                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * V1.13 — Membuka pintu masuk Tongkonan.
+ *  - Node pada `remove` dihapus beserta collider-nya (bila ada).
+ *  - Node pada `splitAtDoor` (balok melintang di depan pintu) diganti dua
+ *    potongan di kiri & kanan kusen, sehingga dinding tetap utuh tetapi
+ *    lubang pintu benar-benar terbuka.
+ */
+function openTongkonanEntrance(model, cfg, collision) {
+  const report = { dihapus: [], dipotong: [] };
+  if (!cfg) return report;
+  model.updateMatrixWorld(true);
+  const dropCollider = (name) => {
+    ['extra', 'Wall_Collider', 'Pillar_Collider'].forEach((g) => collision?.removeCollider?.(`tongkonan:${g}:${name}`));
+    collision?.removeCollider?.(`tongkonan:extra:${name}`);
+  };
+  (cfg.remove || []).forEach((name) => {
+    const node = findNode(model, name);
+    if (!node) return;
+    node.removeFromParent();
+    dropCollider(name);
+    report.dihapus.push(name);
+  });
+
+  // batas lubang pintu dari kedua kusen (ruang lokal model)
+  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+  const localBox = (node) => {
+    const b = new THREE.Box3();
+    node.updateMatrixWorld(true);
+    node.traverse((n) => {
+      if (!n.isMesh || !n.geometry) return;
+      n.geometry.computeBoundingBox();
+      b.union(n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld)));
+    });
+    return b;
+  };
+  const jambs = (cfg.doorJambs || []).map((n) => findNode(model, n)).filter(Boolean).map(localBox);
+  if (jambs.length < 2) return report;
+  jambs.sort((a, b) => a.min.x - b.min.x);
+  const gapMin = jambs[0].min.x;           // tepi luar kusen kiri
+  const gapMax = jambs[1].max.x;           // tepi luar kusen kanan
+
+  (cfg.splitAtDoor || []).forEach((name) => {
+    const node = findNode(model, name);
+    if (!node) return;
+    const b = localBox(node);
+    if (b.isEmpty() || b.max.x <= gapMin || b.min.x >= gapMax) return;
+    let material = null;
+    node.traverse((n) => { if (!material && n.isMesh) material = n.material; });
+    const h = b.max.y - b.min.y;
+    const d = b.max.z - b.min.z;
+    [[b.min.x, gapMin], [gapMax, b.max.x]].forEach(([x0, x1], i) => {
+      if (x1 - x0 < 0.01) return;
+      const piece = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, d), material);
+      piece.name = `${name}_Potongan_${i ? 'R' : 'L'}`;
+      piece.position.set((x0 + x1) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+      piece.castShadow = true;
+      piece.receiveShadow = true;
+      model.add(piece);
+    });
+    node.removeFromParent();
+    dropCollider(name);
+    report.dipotong.push(name);
+  });
+  return report;
+}
+
+/**
+ * V1.13 — Lampu interior hangat Tongkonan: lentera gantung + PointLight
+ * berjajar di sepanjang aula agar ruang dalam tidak gelap.
+ */
+function buildTongkonanInteriorLamps(model, hallBox, floorY, cfg = {}) {
+  const count = cfg.count || 4;
+  const y = floorY + (cfg.heightAboveFloor || 2.75);
+  const lamps = [];
+  const shadeMat = new THREE.MeshStandardMaterial({ color: 0x6b3d1f, roughness: 0.7 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xffe0a8, emissive: 0xffb35c, emissiveIntensity: 2.2, roughness: 0.4 });
+  const cordMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
+  const zMin = hallBox.min.z + 1.2;
+  const zMax = hallBox.max.z - 1.0;
+  const cx = (hallBox.min.x + hallBox.max.x) / 2;
+  for (let i = 0; i < count; i++) {
+    const z = count === 1 ? (zMin + zMax) / 2 : zMin + ((zMax - zMin) * i) / (count - 1);
+    const world = new THREE.Vector3(cx, y, z);
+    const lamp = new THREE.Group();
+    lamp.name = `Tongkonan_Lampu_Interior_${i + 1}`;
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), cordMat);
+    cord.position.y = 0.55;
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.22, 12, 1, true), shadeMat);
+    shade.position.y = 0.1;
+    shade.material.side = THREE.DoubleSide;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), glowMat);
+    lamp.add(cord, shade, bulb);
+    const light = new THREE.PointLight(cfg.color ?? 0xffd29a, cfg.intensity ?? 9, cfg.distance ?? 10, cfg.decay ?? 1.3);
+    light.position.y = -0.05;
+    lamp.add(light);
+    lamp.position.copy(model.worldToLocal(world.clone()));
+    model.add(lamp);
+    lamps.push(lamp);
+  }
+  // cahaya pengisi lembut dekat pintu (agar ambang & beranda tidak gelap)
+  const porch = new THREE.PointLight(0xffd7a8, 4, 7, 1.5);
+  porch.position.copy(model.worldToLocal(new THREE.Vector3(cx, y, hallBox.max.z - 0.4)));
+  model.add(porch);
+  return lamps;
+}
+
 export async function buildTongkonanFromModel({ loader, collision }) {
   const loaded = await loadPlaced(loader, 'tongkonan', 'Tongkonan_Galeri_Sarita');
   if (!loaded) return null;
@@ -1001,6 +1115,8 @@ export async function buildTongkonanFromModel({ loader, collision }) {
 
   const stats = registerModelCollision(model, cfg, collision, 'tongkonan');
   hideNodes(model, cfg.hideNodes);
+  const entranceReport = openTongkonanEntrance(model, cfg.entrance, collision);
+  const interiorLamps = buildTongkonanInteriorLamps(model, hallBox, floorY, cfg.interiorLamps);
   const merge = mergeStaticMeshes(model, { keepNodes: cfg.keepNodes, occluderGroups: cfg.occluderGroups });
   finalizeStaticModel(model);
 
@@ -1040,6 +1156,8 @@ export async function buildTongkonanFromModel({ loader, collision }) {
   );
   reportModel('Tongkonan Galeri', model, {
     collider: stats,
+    pintu_masuk: entranceReport,
+    lampu_interior: interiorLamps.length,
     display_kain: displays.length,
     gabung: { sebelum: merge.before, mesh_digabung: merge.removed, hasil: merge.created }
   });

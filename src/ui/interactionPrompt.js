@@ -41,6 +41,15 @@ export class InteractionPromptUI {
     this.promptBox.append(this.titleEl, this.actionEl);
     this.root.appendChild(this.promptBox);
 
+    // V1.15: chip petunjuk tombol di samping crosshair (dipakai saat simulasi produksi)
+    this.keyChip = document.createElement('div');
+    this.keyChip.id = 'sarita-key-chip';
+    this.keyChip.className = 'hidden';
+    this.keyChip.innerHTML = '<kbd></kbd><span></span>';
+    this.root.appendChild(this.keyChip);
+    this._chipKey = this.keyChip.querySelector('kbd');
+    this._chipText = this.keyChip.querySelector('span');
+
     // 2. Status Objek di Tangan (Kiri Bawah)
     this.heldBox = document.createElement('div');
     this.heldBox.id = 'sarita-held-indicator';
@@ -95,9 +104,9 @@ export class InteractionPromptUI {
     this.promptBox.classList.remove('hidden');
   }
 
-  setHeldObject(heldObj) {
+  setHeldObject(heldObj, hint = '(F: Periksa • R: Kembalikan)') {
     if (heldObj && heldObj.name) {
-      this.heldBox.innerHTML = `<span style="color:#d4a359;">Dipegang:</span> <strong>${heldObj.name}</strong> <span style="color:#cbbba6; font-size:0.75rem;">(F: Periksa • R: Kembalikan)</span>`;
+      this.heldBox.innerHTML = `<span style="color:#d4a359;">Dipegang:</span> <strong>${heldObj.name}</strong> <span style="color:#cbbba6; font-size:0.75rem;">${hint}</span>`;
     } else {
       this.heldBox.innerHTML = `<span style="color:#bda993;">Tangan Kosong</span> <span style="color:#9e8c78; font-size:0.75rem;">(Arahkan titik tengah ke objek)</span>`;
     }
@@ -107,6 +116,27 @@ export class InteractionPromptUI {
     if (!isLocked) {
       this.setPrompt('Kursor Belum Terkunci', 'Klik layar permainan untuk mengarahkan pandangan');
     }
+  }
+
+  /** state: 'action' (dapat dilakukan) · 'hint' (arahan) · 'wrong' (objek salah) · 'wait' */
+  setKeyPrompt(key, text, state = 'action') {
+    if (!text) {
+      this.hideKeyPrompt();
+      return;
+    }
+    const sig = `${key}|${text}|${state}`;
+    if (sig === this._chipSig) return;
+    this._chipSig = sig;
+    this._chipKey.textContent = key || '';
+    this._chipKey.style.display = key ? '' : 'none';
+    this._chipText.textContent = text;
+    this.keyChip.className = `chip-${state}`;
+  }
+
+  hideKeyPrompt() {
+    if (this._chipSig === null) return;
+    this._chipSig = null;
+    this.keyChip.className = 'hidden';
   }
 
   showEnvironmentMessage(message, durationMs = 4500) {

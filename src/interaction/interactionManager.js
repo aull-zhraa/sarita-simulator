@@ -82,28 +82,76 @@ export class InteractionManager {
       this.camera.add(this.inspectStage);
     }
 
+    // Drag inspection memakai Pointer Events agar tetap bekerja saat pointer
+    // bergerak keluar dari canvas/panel. Rotasi X dan Y tidak dibatasi 90 derajat,
+    // sehingga objek benar-benar dapat diputar penuh 360 derajat.
+    this.inspectPointerId = null;
+    const isInteractiveControl = (target) => Boolean(
+      target?.closest?.('button, input, textarea, select, a, [data-no-inspect-drag]')
+    );
+
     window.addEventListener('pointerdown', (e) => {
-      if (!this.isInspectOpen || e.target.closest('button')) return;
+      if (!this.isInspectOpen || !this.inspectTarget?.mesh || e.button !== 0) return;
+      if (isInteractiveControl(e.target)) return;
       this.isDraggingInspect = true;
+      this.inspectPointerId = e.pointerId;
       this.prevPointer = { x: e.clientX, y: e.clientY };
-    });
+      e.preventDefault();
+    }, { passive: false });
 
-    window.addEventListener('pointermove', (e) => {
-      if (!this.isInspectOpen || !this.isDraggingInspect || !this.inspectTarget?.mesh) return;
-      const dx = e.clientX - this.prevPointer.x;
-      const dy = e.clientY - this.prevPointer.y;
-      this.inspectTarget.mesh.rotation.y += dx * 0.012;
-      this.inspectTarget.mesh.rotation.x = THREE.MathUtils.clamp(
-        this.inspectTarget.mesh.rotation.x + dy * 0.012,
-        -Math.PI / 2,
-        Math.PI / 2
-      );
-      this.prevPointer = { x: e.clientX, y: e.clientY };
-    });
+   
+window.addEventListener('pointermove', (e) => {
+  if (
+    !this.isInspectOpen ||
+    !this.isDraggingInspect ||
+    !this.inspectTarget?.mesh
+  ) return;
 
-    window.addEventListener('pointerup', () => {
+  if (
+    this.inspectPointerId !== null &&
+    e.pointerId !== this.inspectPointerId
+  ) return;
+
+  // Deteksi Pointer Lock.
+  const pointerLocked = document.pointerLockElement !== null;
+
+  // Jika Pointer Lock aktif, gunakan movementX dan movementY.
+  // Jika tidak, gunakan perubahan posisi kursor.
+  const dx = pointerLocked
+    ? (e.movementX || 0)
+    : (e.clientX - this.prevPointer.x);
+
+  const dy = pointerLocked
+    ? (e.movementY || 0)
+    : (e.clientY - this.prevPointer.y);
+
+  const mesh = this.inspectTarget.mesh;
+
+  // Rotasi horizontal 360 derajat tanpa batas.
+  mesh.rotation.order = 'YXZ';
+  mesh.rotation.y += dx * 0.012;
+
+  // Rotasi vertikal juga dapat melewati 90 derajat.
+  mesh.rotation.x += dy * 0.012;
+
+  this.prevPointer = {
+    x: e.clientX,
+    y: e.clientY
+  };
+
+  e.preventDefault();
+
+}, { passive: false });
+
+
+    const stopInspectDrag = (e) => {
+      if (e && this.inspectPointerId !== null && e.pointerId !== this.inspectPointerId) return;
       this.isDraggingInspect = false;
-    });
+      this.inspectPointerId = null;
+    };
+    window.addEventListener('pointerup', stopInspectDrag);
+    window.addEventListener('pointercancel', stopInspectDrag);
+    window.addEventListener('blur', () => stopInspectDrag());
 
     window.addEventListener(
       'wheel',
@@ -302,7 +350,7 @@ export class InteractionManager {
 
       if (target && target.canPickUp) {
         this.options.onNotification?.(
-          `Tangan sedang memegang ${this.heldObject.name}. Letakkan di Meja Persiapan (E) atau tekan R untuk mengembalikan.`
+          `Tangan sedang memegang ${this.heldObject.name}. Letakkan di meja proses awal dekat Ne’ Rante (E) atau tekan R untuk mengembalikan.`
         );
       }
       return;
@@ -348,8 +396,8 @@ export class InteractionManager {
     this.options.onHeldStatusChange?.(entry);
     this.options.onNotification?.(
       entry.id === 'obj-finished-sarita-cloth'
-        ? 'Membawa Kain Sarita selesai tenun. Bawa ke display kain di Galeri Rumah Tongkonan lalu tekan E!'
-        : `Mengambil ${entry.name}. Bawa ke Meja Persiapan lalu tekan E, atau tekan F untuk memeriksa.`
+        ? 'Membawa Kain Sarita yang selesai diproduksi. Bawa ke display kain di Galeri Rumah Tongkonan lalu tekan E!'
+        : `Mengambil ${entry.name}. Bawa ke meja proses awal dekat Ne’ Rante lalu tekan E, atau tekan F untuk memeriksa.`
     );
   }
 
@@ -446,6 +494,7 @@ export class InteractionManager {
     if (!this.isInspectOpen) return;
     this.isInspectOpen = false;
     this.isDraggingInspect = false;
+    this.inspectPointerId = null;
     this.inspectStage.visible = false;
 
     const target = this.inspectTarget;

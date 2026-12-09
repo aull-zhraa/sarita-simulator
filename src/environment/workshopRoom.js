@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
 /**
- * Bangunan Pertama (Sisi Kiri, X = -13.65, Z = +1.85): Ruangan Proses Menenun.
+ * Bangunan Pertama (Sisi Kiri, X = -13.65, Z = +1.85): Ruang Produksi dan Penerapan Motif Kain Sarita.
  * Selaras secara koordinat dan ketinggian (Y = 0.88) dengan PreparationSystem:
- * - Meja Penyimpanan Bahan : Dunia (-15.1, 0.88, 0.15) -> Lokal (-1.45, 0.88, -1.70)
- * - Meja Kerja Persiapan   : Dunia (-12.2, 0.88, 0.15) -> Lokal (+1.45, 0.88, -1.70)
+ * - Meja Bahan dan Meja Peralatan dipisah, ukurannya sama.
+ * - Meja Proses Awal ditempatkan dekat area Ne' Rante.
  */
 export function buildWorkshopRoom(collisionSystem = null) {
   const group = new THREE.Group();
@@ -137,7 +137,7 @@ export function buildWorkshopRoom(collisionSystem = null) {
 
   // Papan Nama Bangunan di atas pintu masuk
   const signTex = createSignTexture(
-    'RUANG PROSES MENENUN',
+    'RUANG PRODUKSI KAIN SARITA',
     'Persiapan Bahan • Motif • Pewarnaan • Finishing'
   );
   const signBoard = new THREE.Mesh(
@@ -148,13 +148,18 @@ export function buildWorkshopRoom(collisionSystem = null) {
   group.add(signBoard);
 
   // === 3. MEJA PENYIMPANAN BAHAN & MEJA KERJA PERSIAPAN (PERMUKAAN Y = 0.88) ===
-  const storageTable = buildCraftTable(1.25, 1.85, 0.88, warmWoodMat, darkWoodMat);
-  storageTable.group.position.set(-1.45, 0, -1.7);
-  group.add(storageTable.group);
-  occluders.push(storageTable.topMesh);
+  const materialTable = buildCraftTable(1.85, 1.65, 0.88, warmWoodMat, darkWoodMat);
+  materialTable.group.position.set(-1.05, 0, -1.65);
+  group.add(materialTable.group);
+  occluders.push(materialTable.topMesh);
 
-  const prepTable = buildCraftTable(1.38, 1.95, 0.88, warmWoodMat, darkWoodMat);
-  prepTable.group.position.set(1.45, 0, -1.7);
+  const toolTable = buildCraftTable(1.85, 1.65, 0.88, warmWoodMat, darkWoodMat);
+  toolTable.group.position.set(1.05, 0, -1.65);
+  group.add(toolTable.group);
+  occluders.push(toolTable.topMesh);
+
+  const prepTable = buildCraftTable(1.75, 1.25, 0.88, warmWoodMat, darkWoodMat);
+  prepTable.group.position.set(0.15, 0, 1.65);
   group.add(prepTable.group);
   occluders.push(prepTable.topMesh);
 
@@ -171,16 +176,8 @@ export function buildWorkshopRoom(collisionSystem = null) {
   group.add(shelfUnit);
   occluders.push(shelfUnit);
 
-  // === 5. BINGKAI ALAT TENUN TRADISIONAL (GEDOGAN) ===
-  const loomDisplay = buildTraditionalLoomFrame(darkWoodMat, redTorajaMat, goldTorajaMat, textures);
-  loomDisplay.position.set(-3.36, 1.45, -1.7);
-  group.add(loomDisplay);
-
-  // === 6. KERANJANG ANYAMAN & GUCI PEWARNA ALAMI ===
-  const basketGroup = buildWovenBasketWithRolls(textures, redTorajaMat);
-  basketGroup.position.set(-2.75, 0.16, -3.85);
-  group.add(basketGroup);
-
+  // === 5. AREA PENGOLAHAN PEWARNA DAN PENYIMPANAN ALAT ===
+  // Area produksi menggunakan meja persiapan dan meja lukis; tidak menampilkan alat tenun.
   const dyeJar = buildTerracottaDyeJar(darkWoodMat);
   dyeJar.position.set(2.65, 0.16, -4.05);
   group.add(dyeJar);
@@ -208,7 +205,8 @@ export function buildWorkshopRoom(collisionSystem = null) {
     collisionSystem.addStaticObjectCollider(southWall, 'workshop_south_wall');
     collisionSystem.addStaticObjectCollider(frontNorthWall, 'workshop_front_north');
     collisionSystem.addStaticObjectCollider(frontSouthWall, 'workshop_front_south');
-    collisionSystem.addStaticObjectCollider(storageTable.topMesh, 'workshop_storage_table');
+    collisionSystem.addStaticObjectCollider(materialTable.topMesh, 'workshop_material_table');
+    collisionSystem.addStaticObjectCollider(toolTable.topMesh, 'workshop_tool_table');
     collisionSystem.addStaticObjectCollider(prepTable.topMesh, 'workshop_prep_table');
     collisionSystem.addStaticObjectCollider(shelfUnit, 'workshop_storage_shelf');
     collisionSystem.addStaticObjectCollider(stool1, 'workshop_stool_1');
@@ -575,11 +573,11 @@ export function createTutorialBoardTexture() {
   ctx.textAlign = 'left';
   ctx.font = '29px sans-serif';
   const steps = [
-    ['1', 'Ambil & periksa bahan di Meja Penyimpanan (F periksa, E ambil)'],
-    ['2', 'Letakkan 4 bahan utama di Meja Persiapan (E)'],
-    ['3', 'Ratakan kain, lalu buka Meja Motif & Pewarnaan (E)'],
-    ['4', 'Pilih motif, atur warna, lalu Selesaikan & Finishing'],
-    ['5', 'Ambil kain (E) dan pajang di Stand Galeri Tongkonan']
+    ['1', 'Stasiun 1: ambil 19 alat & bahan dari meja BAHAN dan PERALATAN (E/F)'],
+    ['2', 'Stasiun 2: olah pengantik & pewarna cendana di Meja Kerja Produksi'],
+    ['3', 'Stasiun 3: celup kain 3x, jemur, potong tepi, gambar pola motif'],
+    ['4', 'Stasiun 4: oles tepi & motif dengan bambu, keringkan, periksa'],
+    ['5', 'Ambil kain di Meja Proses Awal (E), pajang di Galeri Tongkonan']
   ];
   steps.forEach(([n, text], i) => {
     const y = 130 + i * 62;

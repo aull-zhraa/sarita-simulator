@@ -160,6 +160,8 @@ export class NPCDialogPanelUI {
       this.nextBtn.textContent = 'Lanjutkan →';
     } else if (page.actionType === 'start_practice') {
       this.nextBtn.textContent = 'Mulai Praktik ✔';
+    } else if (page.actionType === 'open_crafting') {
+      this.nextBtn.textContent = 'Buka Panel Produksi ✔';
     } else {
       this.nextBtn.textContent = 'Selesai ✔';
     }
