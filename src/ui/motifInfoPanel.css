@@ -1,0 +1,275 @@
+/* === PANEL INFORMASI MOTIF KAIN SARITA (DUA KOLOM) === */
+.motif-info-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(14, 8, 5, 0.72);
+  backdrop-filter: blur(5px);
+  z-index: 48;
+  opacity: 1;
+  transition: opacity 0.22s ease;
+}
+
+.motif-info-overlay.hidden {
+  display: none !important;
+  opacity: 0;
+}
+
+.motif-info-modal {
+  position: relative;
+  width: min(940px, 94vw);
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, rgba(44, 25, 14, 0.98), rgba(24, 14, 9, 0.99));
+  border: 2px solid #d4a359;
+  border-radius: 14px;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 4px rgba(143, 36, 36, 0.35);
+  color: #f7f1e5;
+  overflow: hidden;
+  animation: motifPanelEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes motifPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Ornamen Geometri Toraja pada bagian atas & bawah */
+.motif-toraja-border {
+  height: 8px;
+  width: 100%;
+  flex-shrink: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #8f2424 0px,
+    #8f2424 18px,
+    #d4a359 18px,
+    #d4a359 24px,
+    #1c110a 24px,
+    #1c110a 36px,
+    #d4a359 36px,
+    #d4a359 42px
+  );
+  border-bottom: 1px solid rgba(212, 163, 89, 0.5);
+}
+
+.motif-toraja-border.bottom {
+  border-bottom: none;
+  border-top: 1px solid rgba(212, 163, 89, 0.5);
+}
+
+.motif-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  background: rgba(20, 11, 6, 0.65);
+  border-bottom: 1px solid rgba(212, 163, 89, 0.3);
+  flex-shrink: 0;
+}
+
+.motif-info-header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e6b86a;
+}
+
+.motif-info-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 163, 89, 0.6);
+  background: rgba(143, 36, 36, 0.45);
+  color: #fff8ec;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.motif-info-close-btn:hover {
+  background: rgba(168, 42, 42, 0.75);
+  border-color: #f3ce88;
+  transform: translateY(-1px);
+}
+
+/* Tata Letak Dua Kolom */
+.motif-info-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.92fr) 1.28fr;
+  gap: 24px;
+  padding: 22px 24px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* KOLOM KIRI: Bingkai & Gambar Motif Besar */
+.motif-visual-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(68, 40, 22, 0.6), rgba(18, 10, 6, 0.85));
+  border: 1px solid rgba(212, 163, 89, 0.35);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.motif-artwork-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-height: 430px;
+  padding: 10px;
+  background: #1a0f09;
+  border: 2px solid #d4a359;
+  border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+.motif-artwork-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.motif-artwork-fallback {
+  padding: 28px 16px;
+  text-align: center;
+  color: #e6dccb;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.motif-visual-caption {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.motif-visual-caption-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #ffe6b8;
+}
+
+.motif-visual-caption-sub {
+  font-size: 0.76rem;
+  color: #cbbba6;
+  margin-top: 2px;
+}
+
+/* KOLOM KANAN: Detail Budaya */
+.motif-detail-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.motif-category-pill {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(143, 36, 36, 0.42);
+  border: 1px solid rgba(212, 163, 89, 0.55);
+  color: #ffd685;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.motif-detail-title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #fff6e5;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.motif-detail-block {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(212, 163, 89, 0.24);
+  border-left: 3px solid #d4a359;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.motif-detail-block h4 {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #e6b86a;
+  margin: 0 0 6px 0;
+}
+
+.motif-detail-block p {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #efe6d8;
+  margin: 0;
+}
+
+.motif-verification-note {
+  margin-top: auto;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.motif-verification-note.verified {
+  background: rgba(46, 125, 50, 0.2);
+  border: 1px solid rgba(129, 199, 132, 0.45);
+  color: #c8e6c9;
+}
+
+.motif-verification-note.unverified {
+  background: rgba(212, 163, 89, 0.14);
+  border: 1px solid rgba(212, 163, 89, 0.45);
+  color: #f3d7a3;
+}
+
+.motif-info-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  background: rgba(20, 11, 6, 0.65);
+  border-top: 1px solid rgba(212, 163, 89, 0.28);
+  font-size: 0.8rem;
+  color: #cbbba6;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .motif-info-body {
+    grid-template-columns: 1fr;
+  }
+}

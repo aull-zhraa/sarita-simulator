@@ -1,0 +1,1 @@
+export { InteractionSystem as InteractiveObjects } from './interaction.js';

@@ -1,0 +1,1 @@
+export { InteractionManager as InteractionSystem } from '../interaction/interactionManager.js';

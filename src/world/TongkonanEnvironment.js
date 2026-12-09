@@ -1,0 +1,1 @@
+export { EnvironmentManager as TongkonanEnvironment } from '../environment/environmentManager.js';
